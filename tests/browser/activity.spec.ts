@@ -142,9 +142,12 @@ test.describe("Activity", () => {
       await expect(page.getByRole("navigation", {name: "Review and projects"}).getByRole("link", {name: /^Activity/u})).toContainText("1");
       // Publish is an icon-only primary button named by its label and a tooltip.
       const publishButton = page.getByRole("button", {exact: true, name: "Publish artifact"});
+      const horizontalOverflow = () => page.locator("main#ak-main").evaluate((main) => main.scrollWidth - main.clientWidth);
       await expect(publishButton).toHaveText("");
+      expect(await horizontalOverflow()).toBe(0);
       await publishButton.hover();
       await expect(page.getByRole("tooltip", {name: "Publish artifact"})).toBeVisible();
+      expect(await horizontalOverflow()).toBe(0);
       await publishButton.click();
       await expect(page.getByRole("dialog", {name: "Publish artifact"}).getByText("artifactserver publish ./dist")).toBeVisible();
       await page.keyboard.press("Escape");
@@ -172,8 +175,8 @@ test.describe("Activity", () => {
       await expect(card).toBeVisible();
       expect(await page.evaluate(() => "pwnedMarker" in window)).toBe(false);
       await expect(card.locator("img")).toHaveCount(0);
-      const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(width).toBeLessThanOrEqual(0);
+      const horizontalOverflow = await page.locator("main#ak-main").evaluate((main) => main.scrollWidth - main.clientWidth);
+      expect(horizontalOverflow).toBe(0);
       await page.getByRole("searchbox", {name: "Search activity"}).fill("onerror");
       await expect(page.getByLabel("Conversations on Activity hostile fixture")).toBeVisible();
       await page.getByRole("searchbox", {name: "Search activity"}).fill("%_\\");

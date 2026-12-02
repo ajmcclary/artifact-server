@@ -4237,7 +4237,7 @@ requirements:
     owner: web-application
     source: {file: single-application-administration-spec.md, anchor: activity-screen}
     acceptance:
-      behavior: {id: ACT-005-B, description: "Open bare /review and see versions, bursts and conversations under Today/Yesterday/date headers with 12-hour times; fold and expand a long thread; reply and resolve inline; switch segment, project, type and search and restore them through history; open a conversation in the workspace with it selected; see an anchored conversation's exact version drawn in the review frame, loading at most four at once."}
+      behavior: {id: ACT-005-B, description: "Open bare /review and see versions, bursts and conversations under Today/Yesterday/date headers with 12-hour times; the Activity scroller has no horizontal overflow with the Publish tooltip hidden or visible; fold and expand a long thread; reply and resolve inline; switch segment, project, type and search and restore them through history; open a conversation in the workspace with it selected; see an anchored conversation's exact version drawn in the review frame, loading at most four at once."}
       failure: {id: ACT-005-F, description: "A hostile comment body renders as inert text without overflow and stays searchable; unknown filters are dropped; a failed feed read offers Retry and a failed summary leaves the feed working; an unplaceable anchor or non-HTML entry shows a file tile; a thumbnail never draws another version or escapes the review frame or the application CSP; an older page never repeats a thread."}
     deployments: *all
     status: behavior_verified
@@ -4249,6 +4249,11 @@ requirements:
         result: pass
         run: project/evidence/browser.json
         recorded_at: "2026-10-01T20:29:26.538Z"
+      - deployment: local
+        tests: [ACT-005-B, ACT-005-F]
+        result: pass
+        run: project/evidence/activity-horizontal-overflow-2026-12-02.json
+        recorded_at: "2026-12-02T13:08:01.930Z"
 
   - id: ADM-007
     kind: behavior

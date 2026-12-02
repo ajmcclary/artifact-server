@@ -47,7 +47,7 @@ interface PopoverTriggerProps {
  */
 function PublishButton(trigger: PopoverTriggerProps) {
   return (
-    <Tooltip label="Publish artifact" placement="bottom">
+    <Tooltip label="Publish artifact" placement="bottom-end">
       <IconButton {...trigger} ariaLabel="Publish artifact" icon="bi-upload" size="sm" variant="primary" />
     </Tooltip>
   );
