@@ -2074,6 +2074,25 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-10-06T03:21:51.853Z"
 
+  - id: CNT-013
+    kind: behavior
+    behavior: A version origin's root opens an entry that sits in a folder at the entry's own location, so the entry's relative files resolve inside the version.
+    owner: content-delivery
+    source: {file: artifact-server-product-spec.html, anchor: experience}
+    acceptance:
+      behavior: {id: CNT-013-B, description: "The root of a public version whose entry is nested redirects to the entry, keeping the query string, and the entry's relative script then loads; a root entry is still served at the root without a redirect."}
+      failure: {id: CNT-013-F, description: "An anonymous root request for a private nested entry is refused without naming the entry, and an entry name holding URL-reserved characters redirects to a same-origin path that opens that exact file rather than a sibling."}
+    deployments: *all
+    status: behavior_verified
+    proof_gap: "CNT-013-B/F prove the redirect over real HTTP against the local SQLite runtime. The redirect lives in the shared HTTP layer every deployment composes, but no team or Cloudflare deployment run is recorded, and the preview-lease origin is unchanged because the review frame already sets a base URL."
+    depends_on: [CNT-004, MAN-003]
+    evidence:
+      - deployment: local
+        tests: [CNT-013-B, CNT-013-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-10T18:57:21.935Z"
+
   - id: VER-001
     kind: behavior
     behavior: Each intentional publish creates a new immutable version, the stable artifact link opens the current version, and an exact version link never changes.

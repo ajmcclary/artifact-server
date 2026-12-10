@@ -4856,6 +4856,12 @@ async function serveVersionContent(
   if (content === null) {
     return versionNotFoundResponse();
   }
+  // A nested entry served at the root would resolve its relative files against
+  // the origin root, so the root names the entry's own location instead. This
+  // runs after authorization, so a private entry path is never revealed.
+  if (requestedPath === "" && content.entry.path.includes("/")) {
+    return nestedEntryRedirect(content.entry.path, requestUrl.search);
+  }
   const publiclyCacheable = content.accessSetting === accessSettings.publicLink &&
     content.isCurrent;
   return serveStoredVersionContent(
@@ -4865,6 +4871,24 @@ async function serveVersionContent(
     null,
     dependencies,
   );
+}
+
+/**
+ * Redirects a version origin's root to its nested entry. Each manifest segment
+ * is percent-encoded, so the location is always a same-origin path that opens
+ * exactly the entry file, and the request's query string is kept.
+ */
+function nestedEntryRedirect(entryPath: string, search: string): Response {
+  const location = `/${entryPath.split("/").map(encodeURIComponent).join("/")}${search}`;
+  return new Response(null, {
+    headers: {
+      "Cache-Control": "private, no-store",
+      Location: location,
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+    status: 302,
+  });
 }
 
 async function servePreviewLeaseContent(

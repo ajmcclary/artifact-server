@@ -45,3 +45,18 @@ export function fetchLoopbackContent(contentUrl: string | URL): Promise<Response
     outgoing.end();
   });
 }
+
+/**
+ * Opens a version origin's root as a browser does: a root whose entry sits in
+ * a folder redirects once to that entry on the same origin (CNT-013).
+ */
+export async function openLoopbackVersion(versionUrl: string | URL): Promise<Response> {
+  const root = await fetchLoopbackContent(versionUrl);
+  const location = root.headers.get("location");
+  if (root.status !== 302 || location === null) return root;
+  const target = new URL(location, versionUrl);
+  if (target.origin !== new URL(versionUrl).origin) {
+    throw new Error(`The version root redirected off its origin to ${target.origin}.`);
+  }
+  return fetchLoopbackContent(target);
+}

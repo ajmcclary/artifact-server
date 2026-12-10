@@ -12,7 +12,7 @@ import {prepareFilePublication, publishPath} from "../../src/client/file-publica
 import {claudeDesignPublication} from "../../src/manifest/claude-design.js";
 import {previewIndexPath} from "../../src/manifest/preview-index.js";
 import {writeClaudeDesignFixture} from "../support/claude-design-fixture.js";
-import {fetchLoopbackContent} from "../support/fetch-loopback-content.js";
+import {fetchLoopbackContent, openLoopbackVersion} from "../support/fetch-loopback-content.js";
 import {createTestInstallation, removeTestInstallation, startTestServer, type RunningTestServer, type TestInstallation} from "../support/runtime-harness.js";
 
 let directory: string;
@@ -60,7 +60,7 @@ test("DSN-001-B: flat and nested systems publish a preview index, open on their 
     const prefix = nested ? "project/" : "";
     expect(result.version.entryPath).toBe(`${prefix}components/card-button.html`);
     expect((await publish()).version.id).toBe(result.version.id);
-    const entry = await fetchLoopbackContent(result.links.version);
+    const entry = await openLoopbackVersion(result.links.version);
     expect(Buffer.from(await entry.arrayBuffer())).toEqual(original);
     const index = await fetchLoopbackContent(new URL(previewIndexPath, result.links.version).toString());
     expect(await index.json()).toMatchObject({origin: "claude-design-manifest", title: "Example_System"});

@@ -23,7 +23,7 @@ import {
   writeDesignCardFixture,
   writePreviewSourceFixture,
 } from "../support/claude-design-fixture.js";
-import {fetchLoopbackContent} from "../support/fetch-loopback-content.js";
+import {fetchLoopbackContent, openLoopbackVersion} from "../support/fetch-loopback-content.js";
 import {createTestInstallation, removeTestInstallation, startTestServer, type RunningTestServer, type TestInstallation} from "../support/runtime-harness.js";
 
 let directory: string;
@@ -127,7 +127,7 @@ test("DSN-003-B: a producer preview source publishes a versioned index, typed th
   expect(Buffer.from(await original.arrayBuffer())).toEqual(fixtureCoverJpeg);
   const thumbnail = await fetchLoopbackContent(new URL("project/thumbnails/app.png", result.links.version));
   expect(Buffer.from(await thumbnail.arrayBuffer())).toEqual(fixtureThumbnailPng);
-  const entry = await (await fetchLoopbackContent(result.links.version)).text();
+  const entry = await (await openLoopbackVersion(result.links.version)).text();
   expect(entry).toContain("<h1>Examiner app</h1>");
 });
 
