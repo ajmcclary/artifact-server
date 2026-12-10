@@ -150,8 +150,10 @@ export function createActivityUI(React, DS) {
         replies: (t.replies || []).map((r, i) => ({ id: r.id || t.key + ':r' + i, author: r.author, time: bylineTime(r.atMs, e.at) || null, text: r.body })) }));
       /* The card's head is a smart header: at rest it shows the screen and the conversation's
          facts; carried to the top it compacts to one line under the day cap. Its shaded band keeps
-         side padding at every density, so the facts and Open never touch the band's edges. */
-      const head = <ScrollDock top={stickyTop + capHeight} zIndex={2} surface="var(--surface-secondary, #f8f9fa)"
+         side padding at every density, so the facts and Open never touch the band's edges. The dock
+         reserves its rest height: shrinking in flow would let scroll anchoring move the page, un-dock
+         the head and re-dock it every frame. */
+      const head = <ScrollDock reserve top={stickyTop + capHeight} zIndex={2} surface="var(--surface-secondary, #f8f9fa)"
         style={{ borderBottom: '1px solid var(--border-color, #dee2e6)', borderRadius: `${RADIUS} ${RADIUS} 0 0` }}>
         {({ docked }) => docked
           ? <div data-conversation-head="docked" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', minWidth: 0 }}>

@@ -16,6 +16,13 @@ import React from 'react';
  *
  * `bleed` cancels a page gutter so the docked surface reaches the pane's edges
  * while the content inside keeps its original alignment.
+ *
+ * `reserve` is for a header that condenses a lot partway down a page — a card head
+ * that is tall at rest and one line docked. Shrinking in flow would move everything
+ * below it, the browser's scroll anchoring would answer by moving the page, and the
+ * header would un-dock and re-dock every frame. Reserved, the dock keeps its rest
+ * height in flow while docked and paints the condensed header as a bar at the top
+ * of that box; the rest of the box is transparent and lets pointer events through.
  */
 
 /* The nearest ancestor that clips and scrolls is both the sticky containing block and the
@@ -36,15 +43,19 @@ function scrollParent(el) {
 export function ScrollDock({
   children, top = 0, zIndex = 20, bleed = 0, threshold = 1,
   surface = 'var(--surface-card, #fff)', shadow = 'var(--shadow-md, 0 2px 4px rgba(0,0,0,.05), 0 4px 12px rgba(0,0,0,.1))',
-  dockedStyle, onDockChange, disabled = false, style, ...rest
+  dockedStyle, onDockChange, disabled = false, reserve = false, style, ...rest
 }) {
   const ref = React.useRef(null);
   const [docked, setDocked] = React.useState(false);
+  /* The rest height a reserved dock holds in flow while docked, read the moment it docks. */
+  const [held, setHeld] = React.useState(0);
   const notify = React.useRef(onDockChange);
   notify.current = onDockChange;
+  const reserving = React.useRef(reserve);
+  reserving.current = reserve;
 
   React.useEffect(() => {
-    if (disabled) { setDocked(false); return undefined; }
+    if (disabled) { setDocked(false); setHeld(0); return undefined; }
     const el = ref.current;
     /* v8 ignore next */
     if (!el || typeof window === 'undefined') return undefined;
@@ -68,6 +79,8 @@ export function ScrollDock({
       const stuck = scrollTop > threshold && node.getBoundingClientRect().top - (edge + top) <= 1;
       if (stuck !== last) {
         last = stuck;
+        /* Read before the condensed layout renders: this is still the rest footprint. */
+        setHeld(stuck && reserving.current ? node.offsetHeight : 0);
         setDocked(stuck);
         if (notify.current) notify.current(stuck);
       }
@@ -87,6 +100,43 @@ export function ScrollDock({
 
   const body = typeof children === 'function' ? children({ docked }) : children;
   const gutter = bleed ? { marginLeft: -bleed, marginRight: -bleed, paddingLeft: bleed, paddingRight: bleed } : null;
+  const paint = {
+    background: surface,
+    boxShadow: docked ? shadow : 'none',
+    transition: 'box-shadow .15s ease',
+  };
+
+  if (reserve) {
+    /* The root is the in-flow box and the sticky element; the bar inside paints. The structure
+       is the same at rest and docked, so a condensing child is not remounted. */
+    const holding = docked && !disabled && held > 0;
+    return (
+      <div
+        ref={ref}
+        data-scroll-dock={disabled ? 'off' : docked ? 'docked' : 'rest'}
+        data-scroll-dock-reserve=""
+        style={{
+          ...(disabled ? null : { position: 'sticky', top, zIndex }),
+          ...(bleed ? { marginLeft: -bleed, marginRight: -bleed } : null),
+          ...(holding ? { height: held, boxSizing: 'border-box', pointerEvents: 'none' } : null),
+        }}
+        {...rest}
+      >
+        <div
+          data-scroll-dock-bar=""
+          style={{
+            ...paint,
+            ...(bleed ? { paddingLeft: bleed, paddingRight: bleed } : null),
+            pointerEvents: 'auto',
+            ...style,
+            ...(docked ? dockedStyle : null),
+          }}
+        >
+          {body}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -94,9 +144,7 @@ export function ScrollDock({
       data-scroll-dock={disabled ? 'off' : docked ? 'docked' : 'rest'}
       style={{
         ...(disabled ? null : { position: 'sticky', top, zIndex }),
-        background: surface,
-        boxShadow: docked ? shadow : 'none',
-        transition: 'box-shadow .15s ease',
+        ...paint,
         ...gutter,
         ...style,
         ...(docked ? dockedStyle : null),

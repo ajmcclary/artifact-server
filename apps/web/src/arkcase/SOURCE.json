@@ -1,5 +1,5 @@
 {
-  "commit": "4271b139a587c73277ddfd7722b1bc81814794ec",
+  "commit": "0cc2c703450459861ab9d6246460e26c956057ba",
   "entriesSha256": "e9f41a863bb82dc466e0b396e151cc02f618be2e18e2963d605779293ddf2068",
   "files": {
     "README.md": {
@@ -143,11 +143,11 @@
       "source": "arkcase/project/components/app/RailHeader.jsx"
     },
     "components/app/ScrollDock.d.ts": {
-      "sha256": "916f0e471d9ce425797ef2297a072b4ca9c21f0f08502b860d5f6e2a7fea4cf0",
+      "sha256": "d9edc3ad7fa49295a381ade633002c85686b5b6eeb0710ae2effd6f41ee9d145",
       "source": "arkcase/project/components/app/ScrollDock.d.ts"
     },
     "components/app/ScrollDock.jsx": {
-      "sha256": "880d3af61fdec85f6a42f6782b0568925e6ee31d2f067957a9d1792c7806afac",
+      "sha256": "372fffb36f5635a7864c84b30dac57aa3170432c9275b2278632a65900c56569",
       "source": "arkcase/project/components/app/ScrollDock.jsx"
     },
     "components/app/SlideOver.d.ts": {
@@ -931,7 +931,7 @@
       "source": "arkcase/project/components/utilities/tones.jsx"
     },
     "index.ts": {
-      "sha256": "0cc6faa64be33834b40bc3f867d024ce33fcc387a3dd56bc0f9e7b67c30acea0",
+      "sha256": "a04377c58e5c19365ea43d05b3bfc2095a920f548264becfdc5b1204fee69b15",
       "source": null
     },
     "review-ui/access-model.js": {
@@ -947,7 +947,7 @@
       "source": "workspace/projects/arkcase-artifacts/activity-model.js"
     },
     "review-ui/activity-ui.jsx": {
-      "sha256": "cbb5bbd95eef6e5c8a1225ed35faf2a74a86ab9703253a187fc5a632426b6c07",
+      "sha256": "b6ebfb129626a43b7a048e43d7533a5ffd18977564fa5b216f4323fd57158fdb",
       "source": "workspace/projects/arkcase-artifacts/activity-ui.jsx"
     },
     "review-ui/admin-ui.jsx": {

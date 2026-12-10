@@ -24,6 +24,13 @@ export interface ScrollDockProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   dockedStyle?: React.CSSProperties;
   /** Reports when the header starts or stops docking. */
   onDockChange?: (docked: boolean) => void;
+  /**
+   * Keeps the rest height in flow while docked and paints the docked header as a bar at the top
+   * of that box, so condensing never moves the content below (or, through scroll anchoring, the
+   * page). Use it for a header that condenses a lot partway down a page. While reserved, `style`,
+   * `dockedStyle`, `surface` and `shadow` dress the painted bar, not the in-flow box. Default false.
+   */
+  reserve?: boolean;
   /** Turns the dock off: no sticky, no listener, `docked` stays false. */
   disabled?: boolean;
   /** Style overrides for the ScrollDock root. */
