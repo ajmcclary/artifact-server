@@ -86,7 +86,7 @@ test("DSN-005-B: the Library gathers every current gallery across all projects, 
     const tile = (artifactId: string, pagePath: string) =>
       library.locator(`a[href*="artifact=${artifactId}"][href*="path=${encodeURIComponent(pagePath)}"]`);
     const claimsApp = tile(claimsPublished.artifact.id, "project/App.dc.html");
-    await expect(claimsApp).toHaveAttribute("aria-label", "Open Examiner App · Prototype · Default");
+    await expect(claimsApp).toHaveAccessibleName("Open Examiner App · Prototype · Default");
     await expect.poll(() => claimsApp.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(16);
     const exact = new URL(await claimsApp.getAttribute("href") ?? "", page.url());
     expect(exact.pathname).toBe("/review");
@@ -115,7 +115,7 @@ test("DSN-005-B: the Library gathers every current gallery across all projects, 
     await toolbar.getByRole("button", {name: "Sort: Name (A–Z)"}).click();
     await page.getByRole("menuitemradio", {name: "Z to A"}).click();
     await expect(toolbar.getByRole("button", {name: "Sort: Name (Z–A)"})).toBeVisible();
-    await expect(tiles.first()).toHaveAttribute("aria-label", /^Open Screen · Template/u);
+    await expect(tiles.first()).toHaveAccessibleName(/^Open Screen · Template/u);
 
     // Types filter by kind with counts. While filtering, a row under the toolbar counts the
     // matches, offers a removable chip per type and Clear filters, which hands focus back to Types.

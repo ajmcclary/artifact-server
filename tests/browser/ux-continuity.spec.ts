@@ -225,7 +225,7 @@ test.describe("Screen continuity", () => {
 
       // Leaving and returning shows the last feed at once while it re-reads underneath.
       await page.getByRole("navigation", {name: "Review and projects"}).getByRole("link", {exact: true, name: "Library"}).click();
-      await page.getByRole("navigation", {name: "Review and projects"}).getByRole("link", {exact: true, name: "Activity"}).click();
+      await page.getByRole("navigation", {name: "Review and projects"}).getByRole("link", {name: /^Activity(?:, (?:[1-9]\d?|99\+))?$/u}).click();
       await expect(page.getByRole("heading", {exact: true, level: 1, name: "Activity"})).toBeVisible();
       await expect(row).toBeVisible();
       await expect(page.getByText("Loading activity")).toHaveCount(0);

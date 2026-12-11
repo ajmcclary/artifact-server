@@ -347,7 +347,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(fixture.page.getByRole("complementary", {name: "Review navigation"}))
         .toHaveCount(0);
       const reviewNavigation = fixture.page.getByRole("navigation", {name: "Review and projects"});
-      await expect(reviewNavigation.getByRole("link", {exact: true, name: "Activity"}))
+      await expect(reviewNavigation.getByRole("link", {name: /^Activity(?:, (?:[1-9]\d?|99\+))?$/u}))
         .toHaveAttribute("href", "/review");
       await expect(reviewNavigation.getByRole("link", {exact: true, name: "Default"}))
         .toHaveAttribute("aria-current", "page");

@@ -89,7 +89,10 @@ test("DSN-004-B: open design previews from the native gallery as exact Review pa
     await expect(portal.locator('[data-gallery-thumbnail="placeholder"]')).toBeAttached();
     await expect(portal).toContainText("1280 × 900");
     // Grid tiles name their section and count their guides; pages are dated as of this version.
-    await expect(button).toContainText("Actions");
+    // The accessible name always retains the origin. Only the visible section
+    // is redundant once the card sits underneath its own section heading.
+    const sectionLabel = button.getByText("Actions", {exact: true});
+    await expect(sectionLabel).toBeVisible();
     await expect(button).toContainText("2 guides");
     await expect(app).toContainText(/Last activity\s*\d{2}\/\d{2}\/\d{4}/u);
     const href = new URL(await app.getAttribute("href") ?? "", page.url());
@@ -122,7 +125,8 @@ test("DSN-004-B: open design previews from the native gallery as exact Review pa
     await page.getByRole("menuitemradio", {name: "Section"}).click();
     await expect(toolbar.getByRole("button", {name: "Group: Section"})).toBeVisible();
     await expect(view.getByRole("heading", {level: 2})).toHaveText([/^Prototypes/u, /^Portal/u, /^Starter templates/u, /^Actions/u]);
-    await expect(button).not.toContainText("Actions");
+    await expect(sectionLabel).toHaveCount(0);
+    await expect(button).toHaveAccessibleName("Open Primary button · Component · Actions");
 
     await toolbar.getByRole("radio", {name: "List"}).click();
     await view.getByRole("button", {name: /^Prototypes/u}).click();

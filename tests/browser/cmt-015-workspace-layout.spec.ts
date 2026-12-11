@@ -151,11 +151,12 @@ test.describe("Artifact review workspace layout", () => {
         name: "Nav budget fixture",
       });
       // The reader pinned the navigation open on an earlier visit.
-      await fixture.context.addInitScript(() => {
+      await fixture.context.addInitScript((origin) => {
+        if (window.top !== window || location.origin !== origin) return;
         if (window.localStorage.getItem("artifact-review-panels") === null) {
           window.localStorage.setItem("artifact-review-panels", JSON.stringify({navMenu: true}));
         }
-      });
+      }, new URL(fixture.server.baseUrl).origin);
       await localLogin(fixture);
       await openReview(fixture, {artifactId: published.body.artifact.id, versionId: published.body.version.id});
       const page = fixture.page;
@@ -189,7 +190,8 @@ test.describe("Artifact review workspace layout", () => {
       // At 1680 px the inspector opens docked; 1280 px cannot fit an expanded nav beside both panes.
       await page.setViewportSize({height: 900, width: 1280});
       await expect(navigation).toHaveAttribute("data-ac-left-nav", "rail");
-      const catalogRail = page.getByRole("button", {name: "Show the artifact catalog", exact: true});
+      const catalogRail = page.getByRole("button", {name: /^Show the artifact catalog, 1 artifacts? in Default\b/u});
+      await expect(catalogRail).toBeVisible();
       await catalogRail.click();
       await expect(menuOpener).toHaveCount(0);
       await expect(page.getByRole("dialog", {name: "Review and projects"})).toHaveCount(0);
