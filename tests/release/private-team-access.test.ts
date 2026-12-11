@@ -249,41 +249,44 @@ describe.sequential(
       expect((await callMcp(foreign, {token: runtime.serviceKey})).status).not.toBe(200);
 
       await runtime.stop();
-      const noProvider = await runtime.expectStartupRefused({
-        ARTIFACT_SERVER_OIDC_CLIENT_ID: null,
-        ARTIFACT_SERVER_OIDC_CLIENT_SECRET: null,
-        ARTIFACT_SERVER_OIDC_ISSUER: null,
-        ARTIFACT_SERVER_OIDC_SCOPES: null,
-      });
-      // The process and the Helm chart word the same refusal differently.
-      expect(refusalText(noProvider)).toMatch(
-        /A private-team server requires exactly one OIDC or WorkOS browser-login provider\.|private-team deployments require exactly one browser-login provider/u,
-      );
-      const twoProviders = await runtime.expectStartupRefused({
-        ARTIFACT_SERVER_WORKOS_CLIENT_ID: "client_conflicting_provider",
-        ARTIFACT_SERVER_WORKOS_ISSUER: "https://api.workos.com",
-      });
-      expect(refusalText(twoProviders)).toMatch(/one installation has one browser-login provider/iu);
-      const localBootstrap = await runtime.expectStartupRefused({
-        ARTIFACT_SERVER_LOCAL_BOOTSTRAP_TOKEN: "local-bootstrap-credential-".padEnd(43, "x"),
-      });
-      // Either the process refuses the variable, or the package cannot deliver it at all.
-      expect(localBootstrap.kind === "unconfigurable"
-        ? `unconfigurable ${localBootstrap.variable}`
-        : localBootstrap.message).toMatch(
-        /^unconfigurable ARTIFACT_SERVER_LOCAL_BOOTSTRAP_TOKEN$|A private-team server does not accept ARTIFACT_SERVER_LOCAL_BOOTSTRAP_TOKEN/u,
-      );
-      // A legacy installation bearer never becomes request authority: the
-      // process refuses to start with one as its API bootstrap credential.
-      const legacyBearer = await runtime.expectLegacyApiTokenRefused(
-        "legacy-installation-bearer-with-sufficient-entropy",
-      );
-      // Packaged configuration parsing rejects the non-managed format before the
-      // runtime's own bootstrap-key check would.
-      expect(refusalText(legacyBearer)).toMatch(
-        /ARTIFACT_SERVER_API_TOKEN has an invalid value\.|A private-team API bootstrap credential must use the managed as_key_ format\./u,
-      );
-      await runtime.start();
+      try {
+        const noProvider = await runtime.expectStartupRefused({
+          ARTIFACT_SERVER_OIDC_CLIENT_ID: null,
+          ARTIFACT_SERVER_OIDC_CLIENT_SECRET: null,
+          ARTIFACT_SERVER_OIDC_ISSUER: null,
+          ARTIFACT_SERVER_OIDC_SCOPES: null,
+        });
+        // The process and the Helm chart word the same refusal differently.
+        expect(refusalText(noProvider)).toMatch(
+          /A private-team server requires exactly one OIDC or WorkOS browser-login provider\.|private-team deployments require exactly one browser-login provider/u,
+        );
+        const twoProviders = await runtime.expectStartupRefused({
+          ARTIFACT_SERVER_WORKOS_CLIENT_ID: "client_conflicting_provider",
+          ARTIFACT_SERVER_WORKOS_ISSUER: "https://api.workos.com",
+        });
+        expect(refusalText(twoProviders)).toMatch(/one installation has one browser-login provider/iu);
+        const localBootstrap = await runtime.expectStartupRefused({
+          ARTIFACT_SERVER_LOCAL_BOOTSTRAP_TOKEN: "local-bootstrap-credential-".padEnd(43, "x"),
+        });
+        // Either the process refuses the variable, or the package cannot deliver it at all.
+        expect(localBootstrap.kind === "unconfigurable"
+          ? `unconfigurable ${localBootstrap.variable}`
+          : localBootstrap.message).toMatch(
+          /^unconfigurable ARTIFACT_SERVER_LOCAL_BOOTSTRAP_TOKEN$|A private-team server does not accept ARTIFACT_SERVER_LOCAL_BOOTSTRAP_TOKEN/u,
+        );
+        // A legacy installation bearer never becomes request authority: the
+        // process refuses to start with one as its API bootstrap credential.
+        const legacyBearer = await runtime.expectLegacyApiTokenRefused(
+          "legacy-installation-bearer-with-sufficient-entropy",
+        );
+        // Packaged configuration parsing rejects the non-managed format before the
+        // runtime's own bootstrap-key check would.
+        expect(refusalText(legacyBearer)).toMatch(
+          /ARTIFACT_SERVER_API_TOKEN has an invalid value\.|A private-team API bootstrap credential must use the managed as_key_ format\./u,
+        );
+      } finally {
+        await runtime.start();
+      }
       expect((await firstReplica().fetch("/api/v1/artifacts", {
         headers: {Authorization: `Bearer ${runtime.serviceKey}`},
       })).status).toBe(200);

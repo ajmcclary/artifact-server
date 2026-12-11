@@ -384,10 +384,20 @@ export async function helmRuntime(identity: PrivateTeamIdentity): Promise<Privat
           // eslint-disable-next-line no-await-in-loop
           pods = await applicationPods();
         }
-        const logs = await Promise.all(pods.map((pod) =>
-          kubectl(["--namespace", namespace, "logs", pod.metadata.name, "--previous"], true)
-        ));
-        return {kind: "process", message: logs.map((log) => `${log.stdout}\n${log.stderr}`).join("\n")};
+        // kubelet can report a restart before the previous container log is available.
+        // Never pass a kubectl diagnostic off as a process refusal.
+        const logs = await Promise.all(pods.map(async (pod) => {
+          const logDeadline = Date.now() + 30_000;
+          while (Date.now() < logDeadline) {
+            // eslint-disable-next-line no-await-in-loop
+            const log = await kubectl(["--request-timeout=5s", "--namespace", namespace, "logs", pod.metadata.name, "--previous"], true);
+            if (log.exitCode === 0 && log.stdout.trim() !== "") return log.stdout;
+            // eslint-disable-next-line no-await-in-loop
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          }
+          throw new Error(`No previous startup log from ${pod.metadata.name} after 30s.`);
+        }));
+        return {kind: "process", message: logs.join("\n")};
       } finally {
         await uninstall();
         await setToken(apiToken);

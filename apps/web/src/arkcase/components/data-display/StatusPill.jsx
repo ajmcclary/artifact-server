@@ -13,6 +13,15 @@ const MAP = {
    success 4.57 · warning 6.37 · danger 6.80 · primary 5.17 · secondary 7.39 · neutral 7.00 ·
    critical (white on the solid fill) 4.74 — all clear AA. */
 
+/* Access presets: the same shield-lock glyph SurfaceState's restricted phase draws, so a row's
+   pill and the empty surface behind it name one thing. Restricted (and Confidential, by label) is
+   warning — access is limited, not refused; Sealed is danger — a court order closes the record,
+   as Court of Claims' viewing indicator has it. Explicit tone, icon and label still win. */
+const PRESETS = {
+  restricted: { tone: 'warning', icon: 'bi-shield-lock', label: 'Restricted' },
+  sealed: { tone: 'danger', icon: 'bi-shield-lock', label: 'Sealed' },
+};
+
 /* Size steps. `md` is the application pill and the default. `xs` is the worksheet-cell pill of
    the Excel specimens (their 9px, raised to the 10px copy floor); `slide` is the same pill at
    slide scale — 14pt authored at pt×4/3 px on a 1280×720 slide (PowerPoint Templates `.mark`).
@@ -29,8 +38,14 @@ const SIZES = {
  * soft tint (pale background + saturated text). Solid fill is reserved for
  * Critical (`tone="critical"`). No radius-4px chips, no 500-weight variants.
  */
-export function StatusPill({ status, tone, label, icon, computed = false, size = 'md', wrap = false, style, ...rest }) {
+export function StatusPill({ status, tone, label, icon, preset, computed = false, size = 'md', wrap = false, style, ...rest }) {
   const z = SIZES[size] || SIZES.md;
+  const p = preset ? PRESETS[preset] : null;
+  if (p) {
+    if (tone == null) tone = p.tone;
+    if (icon == null) icon = p.icon;
+    if (label == null && (status == null || status === '')) label = p.label;
+  }
   const key = tone || MAP[String(status || '').toLowerCase()];
   /* Resolve the fallback here: the registry's own unknown-tone fallback is neutral, a pill's is secondary. */
   const t = toneTokens(TONES.includes(key) ? key : 'secondary');

@@ -2,6 +2,7 @@ import { akStyleDocument } from '@/arkcase-style';
 import React from 'react';
 import { usesDataFont, filterRows, sortRows, orderColumns } from './data-grid-model.js';
 import { nextSort, toggleSelection, toggleAllIn } from './data-grid-controller.js';
+import { readGridPrefs, writeGridPrefs, applicableGridPrefs } from './data-grid-prefs.js';
 import { GridCheck, GridRadio, rowKey, fmt, stickyOffset } from './data-grid-view.jsx';
 import { Menu } from '../overlays/Menu.jsx';
 import { Button } from '../actions/Button.jsx';
@@ -154,6 +155,7 @@ export function DataGrid({
   rowActions, rowActionsLabel,
   hiddenColumns: hiddenProp, defaultHiddenColumns, onHiddenColumnsChange, columnChooser = false,
   rowCap, rowCapExpanded, onRowCapExpandedChange, rowCapLabels, footer,
+  sort: sortProp, defaultSort, onSortChange, persistKey,
   ...rest
 }) {
   const hasLinks = columns.some((c) => c.onCellClick || c.cellHref);
@@ -164,7 +166,12 @@ export function DataGrid({
   const rowH = rowHeight == null ? 'var(--grid-row-height, 40px)' : rowHeight;
   const headH = 'var(--grid-header-height, 36px)';
   const cellX = '0 var(--grid-cell-padding-x, 0.5rem)';
-  const [sort, setSort] = React.useState({ field: null, dir: null });
+  /* `persistKey` seeds the owned sort, hidden columns and row-cap expansion from storage, once. */
+  const [stored] = React.useState(() => (persistKey != null && persistKey !== '' ? applicableGridPrefs(readGridPrefs(persistKey), columns) : {}));
+  /* Sort is owned unless `sort` is given; every change is reported either way. */
+  const [ownSort, setOwnSort] = React.useState(() => stored.sort || (defaultSort && defaultSort.field ? defaultSort : { field: null, dir: null }));
+  const controlledSort = sortProp !== undefined;
+  const sort = controlledSort ? (sortProp && sortProp.field ? sortProp : { field: null, dir: null }) : ownSort;
   const [query, setQuery] = React.useState('');
   const single = selection === 'single';
   /* Selection is owned unless `selectedIds` is given; every change is reported either way. */
@@ -176,7 +183,7 @@ export function DataGrid({
     if (onSelectionChange) onSelectionChange(Array.from(next), rows.filter((r) => r && r.id != null && next.has(r.id)));
   };
   /* Hidden columns are owned unless `hiddenColumns` is given. */
-  const [ownHidden, setOwnHidden] = React.useState(() => defaultHiddenColumns || []);
+  const [ownHidden, setOwnHidden] = React.useState(() => stored.hidden || defaultHiddenColumns || []);
   const hiddenList = hiddenProp !== undefined && hiddenProp !== null ? hiddenProp : ownHidden;
   const setHidden = (next) => {
     if (hiddenProp === undefined || hiddenProp === null) setOwnHidden(next);
@@ -187,7 +194,7 @@ export function DataGrid({
     return columns.filter((c) => !h.has(c.field));
   }, [columns, hiddenList]);
   /* The row cap's expansion is owned unless `rowCapExpanded` is given. */
-  const [ownExpanded, setOwnExpanded] = React.useState(false);
+  const [ownExpanded, setOwnExpanded] = React.useState(() => stored.rowCapExpanded === true);
   const expanded = rowCapExpanded !== undefined && rowCapExpanded !== null ? !!rowCapExpanded : ownExpanded;
   const [hoverRow, setHoverRow] = React.useState(null);
   const [pos, setPos] = React.useState({ r: 0, c: 0 });
@@ -204,8 +211,24 @@ export function DataGrid({
 
   const toggleSort = (field, sortable) => {
     if (sortable === false) return;
-    setSort((s) => nextSort(s, field));
+    const next = nextSort(sort, field);
+    if (!controlledSort) setOwnSort(next);
+    if (onSortChange) onSortChange(next);
   };
+  /* Every change the reader makes is written back under the grid's key; the first render writes
+     nothing, so a grid nobody touched keeps following its defaults. (`hiddenKey` stands for
+     `hiddenList` in the dependencies, so a new array with the same fields is no change.) */
+  const sortField = sort.field;
+  const sortDir = sort.dir;
+  const hiddenKey = hiddenList.join('\u0000');
+  const prefsSeen = React.useRef(null);
+  React.useEffect(() => {
+    if (persistKey == null || persistKey === '') return;
+    const sig = [persistKey, hiddenKey, sortField, sortDir, expanded].join('\u0001');
+    if (prefsSeen.current === null || prefsSeen.current === sig) { prefsSeen.current = sig; return; }
+    prefsSeen.current = sig;
+    writeGridPrefs(persistKey, { hidden: hiddenList, sort: sortField ? { field: sortField, dir: sortDir } : null, rowCapExpanded: expanded });
+  }, [persistKey, hiddenKey, sortField, sortDir, expanded]);
 
   const shownKeys = shownRows.map((r, i) => rowKey(r, i));
   const allChecked = shownKeys.length > 0 && shownKeys.every((k) => selected.has(k));

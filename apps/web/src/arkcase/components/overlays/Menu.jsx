@@ -181,8 +181,17 @@ export function Menu({
     }
 
     const id = `${baseId}-${i}`;
+    /* A plain action row is named by all of its visible text (label, description, meta), so the
+       spoken name contains what a speech-input user reads (WCAG 2.5.3, label in name). A checkable
+       row keeps its label as the name: its description and count read as the row's value and stay
+       in the description. The keycap's spoken chord and the external note are always description. */
+    const textInName = !checkable;
+    const labelledBy = [
+      `${id}-l`, textInName && hasDescription && `${id}-d`, textInName && hasMeta && `${id}-m`,
+    ].filter(Boolean).join(' ');
     const describedBy = [
-      hasDescription && `${id}-d`, hasMeta && `${id}-m`, hasShortcut && `${id}-k`, it.external && `${id}-x`,
+      !textInName && hasDescription && `${id}-d`, !textInName && hasMeta && `${id}-m`,
+      hasShortcut && `${id}-k`, it.external && `${id}-x`,
     ].filter(Boolean).join(' ') || undefined;
     const fg = it.danger
       ? 'var(--text-overdue, #991b1b)'
@@ -197,6 +206,9 @@ export function Menu({
     const text = (
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span id={`${id}-l`}>{it.label}</span>
+        {/* Whitespace between text parts (no box in a flex or grid container) keeps their words
+            apart in the row's text content, which label-in-name checks compare with the name. */}
+        {hasDescription && ' '}
         {hasDescription && (
           <span id={`${id}-d`} style={{ fontSize: comfortable ? 'var(--font-size-dense, 13px)' : 'var(--font-size-xs, 12px)', fontWeight: 400, color: 'var(--text-secondary, #5a6268)' }}>{it.description}</span>
         )}
@@ -207,6 +219,7 @@ export function Menu({
         {hasMeta && (
           <span id={`${id}-m`} style={{ fontFamily: 'var(--font-data, "Source Code Pro", ui-monospace, monospace)', fontSize: 'var(--font-size-dense, 13px)', fontVariantNumeric: 'tabular-nums', color: 'var(--text-data, #495057)', fontWeight: 400 }}>{it.meta}</span>
         )}
+        {hasMeta && hasShortcut && ' '}
         {hasShortcut && (
           <ShortcutKey id={`${id}-k`} label={it.shortcutLabel}>
             {it.shortcut.map((k, j) => <span key={j}>{k}</span>)}
@@ -243,7 +256,7 @@ export function Menu({
         type="button"
         role={role}
         aria-checked={checkable ? !!it.checked : undefined}
-        aria-labelledby={`${id}-l`}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         data-menu-text={typeof it.label === 'string' ? it.label : undefined}
         disabled={it.disabled}
@@ -265,6 +278,7 @@ export function Menu({
       >
         {lead}
         {text}
+        {' '}
         {trailing}
         {mark}
       </button>

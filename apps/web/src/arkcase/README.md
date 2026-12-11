@@ -16,4 +16,5 @@ routes runtime style injection through `akStyleDocument`
 (`apps/web/src/arkcase-style.ts`), which adopts constructable stylesheets that
 the application's `style-src 'self'` policy allows. It prunes
 `tokens/icons.css` to the `bi-*` classes that application and vendored source
-reference: use a new icon class, then re-run the sync.
+reference: use a new icon class, then re-run the sync. Numbered mask chunks
+are flattened and pruned before output. Their source hashes are in SOURCE.json.

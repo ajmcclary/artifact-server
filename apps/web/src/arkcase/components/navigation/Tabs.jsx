@@ -1,4 +1,5 @@
 import React from 'react';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 
 /**
  * ArkCase Tabs — underline tab bar. Active tab shows a primary underline + text.
@@ -117,11 +118,11 @@ export function Tabs({ tabs = [], active, onChange, variant = 'underline', orien
   }
   const corner = countPlacement === 'corner';
 
-  const countChip = (t, on, extra) => {
+  const countChip = (t, on, hidden, extra) => {
     const [bg, fg] = t.countTone && TONES[t.countTone] ? TONES[t.countTone] : navy ? NAVY_COUNT : on ? TONES.primary : TONES.neutral;
     return (
       <span
-        aria-hidden={t.countLabel || iconOnly ? 'true' : undefined}
+        aria-hidden={hidden ? 'true' : undefined}
         style={{
           fontSize: 'var(--font-size-label, 11px)', fontWeight: 600, background: bg, color: fg, borderRadius: '50rem', padding: '0.1em 0.5em',
           ...(navy ? { fontFamily: 'var(--font-data, "Source Code Pro", monospace)', fontVariantNumeric: 'var(--font-numeric-feature, tabular-nums)' } : null),
@@ -189,11 +190,17 @@ export function Tabs({ tabs = [], active, onChange, variant = 'underline', orien
         const hasCount = countShown && !inCorner;
         const plain = !navy && !vertical && !iconOnly;
         const lockName = t.locked ? `, ${t.lockLabel || 'Restricted'}` : '';
-        let name = iconOnly || t.countLabel
-          ? `${label}${t.countLabel ? `, ${t.countLabel}` : hasCount && iconOnly ? `, ${t.count}` : ''}`
-          : undefined;
-        if (inCorner && countShown) name = `${label}, ${t.countLabel || t.count}`;
-        if (lockName) name = `${name || label}${lockName}`;
+        /* A tab whose drawn content does not read as its name (an icon-only tab, a count with a
+           countLabel, a corner badge drawn before the label, a lock) is named by a visually
+           hidden "<label>, <count>" and its drawn label and count are hidden from the name. It
+           is not an aria-label: the drawn text would then have to sit in the name in the order
+           it is drawn (WCAG 2.5.3), and a corner badge is drawn before its label. */
+        let suffix = null;
+        if (inCorner && countShown) suffix = `, ${t.countLabel || t.count}`;
+        else if (t.countLabel) suffix = `, ${t.countLabel}`;
+        else if (hasCount && (iconOnly || lockName)) suffix = `, ${t.count}`;
+        const named = iconOnly || suffix != null || !!lockName;
+        const labelNode = named ? <span aria-hidden="true">{label}</span> : label;
         const iconNode = t.icon && <i className={`bi ${t.icon}`} aria-hidden="true" data-icon-state={on ? 'active' : undefined} style={stacked ? { fontSize: 'var(--icon-lg, 20px)', lineHeight: 1 } : iconOnly || navy ? { fontSize: 'var(--icon-md, 16px)' } : undefined} />;
         const lockInline = t.locked && !inCorner && !iconOnly
           ? <i className="bi bi-lock" aria-hidden="true" data-tab-lock="" title={t.lockLabel || 'Restricted'} style={{ fontSize: 'var(--icon-xs, 12px)' }} />
@@ -273,7 +280,6 @@ export function Tabs({ tabs = [], active, onChange, variant = 'underline', orien
             role="tab"
             aria-selected={on}
             aria-controls={t.panelId}
-            aria-label={name}
             title={iconOnly ? label : undefined}
             tabIndex={on ? 0 : -1}
             disabled={!!t.disabled}
@@ -283,13 +289,14 @@ export function Tabs({ tabs = [], active, onChange, variant = 'underline', orien
             onMouseLeave={() => setHover(null)}
             style={scroll ? { ...tabStyle, flex: 'none', marginBottom: 0 } : tabStyle}
           >
+            {named && <VisuallyHidden>{label}{suffix}{lockName}</VisuallyHidden>}
             {stackIcon ? (
               <span data-tab-stack="" style={STACK_BLOCK}>
                 <span data-tab-icon="" style={{ position: 'relative', display: 'inline-flex', lineHeight: 1 }}>
                   {iconNode}
                   {cornerBadge(t, on, countShown)}
                 </span>
-                <span style={{ fontSize: 'var(--font-size-dense, 13px)', whiteSpace: 'nowrap' }}>{label}</span>
+                <span aria-hidden={named ? 'true' : undefined} style={{ fontSize: 'var(--font-size-dense, 13px)', whiteSpace: 'nowrap' }}>{label}</span>
               </span>
             ) : inCorner ? (
               <span data-tab-icon="" style={{ position: 'relative', display: 'inline-flex', lineHeight: 1 }}>
@@ -298,13 +305,13 @@ export function Tabs({ tabs = [], active, onChange, variant = 'underline', orien
               </span>
             ) : iconNode}
             {stackIcon ? null : iconOnly ? (
-              hasCount && countChip(t, on, vertical
+              hasCount && countChip(t, on, named, vertical
                 ? { position: 'absolute', top: -2, right: -4, minWidth: 16, boxSizing: 'border-box', padding: '0 4px', lineHeight: '15px', textAlign: 'center' }
                 : { padding: '0.1em 0.45em' })
             ) : (
-              label
+              labelNode
             )}
-            {!stackIcon && !iconOnly && hasCount && countChip(t, on)}
+            {!stackIcon && !iconOnly && hasCount && countChip(t, on, named)}
             {!stackIcon && lockInline}
           </button>
         );

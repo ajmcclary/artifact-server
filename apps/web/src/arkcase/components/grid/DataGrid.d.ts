@@ -161,6 +161,22 @@ export interface DataGridProps<T = any> {
   /** Footer content under the rows, in the same secondary band as the cap note (trailing when
    *  both are present) and above the status bar: a note, a link, a pager. */
   footer?: React.ReactNode;
+  /** Controlled sort: the column field and direction, or `{ field: null, dir: null }` (or `null`) for the rows' own order. Omitted, the grid owns the sort. A header press reports the next sort through `onSortChange`. */
+  sort?: DataGridSort | null;
+  /** The owned sort's starting value. @default { field: null, dir: null } */
+  defaultSort?: DataGridSort;
+  /** Called with the next sort when a header is pressed (none → ascending → descending → none), controlled or not. */
+  onSortChange?: (sort: DataGridSort) => void;
+  /** Keeps the reader's hidden columns, sort and row-cap expansion between visits in localStorage under `arkcase.gridprefs.v1:<persistKey>`. Stored values seed only the parts the grid owns (a controlled `sort`, `hiddenColumns` or `rowCapExpanded` wins); a stored sort on a missing or unsortable column, unknown hidden fields and a hidden list that would leave no column are ignored. Bad JSON or missing storage reads as nothing, with one console warning. Nothing is written until the reader changes something. Column order is not kept: the grid does not reorder columns. */
+  persistKey?: string;
+}
+
+/** A grid sort: the column `field` and its direction, or both null for the rows' own order. */
+export interface DataGridSort {
+  /** Sorted column's field, or null. */
+  field: string | null;
+  /** Direction, or null when unsorted. */
+  dir: 'asc' | 'desc' | null;
 }
 
 export interface DataGridColumnChooserProps {

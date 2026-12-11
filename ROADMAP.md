@@ -15,22 +15,21 @@ its evidence to the ledger, and leave the history to Git.
 Task IDs (T03, T10, …) are the planning identifiers from the archived backlog,
 kept so older evidence and ledger text still resolve. They are not conformance IDs.
 
-## Next priority
+## Design publication and application deployment
 
-- **Reconcile publisher names after renaming.** The planned Apple Systems names
-  are **Apple Systems Design System → Design System** and **Apple Systems
-  Projects → Projects**. The owner confirmed a successful live rename on
-  October 16; its exact artifact and new name were not recorded here. Recheck
-  current names before applying another change by stable artifact ID. Update
-  publisher commands or groups that explicitly repeat an old creation name;
-  remembered ID bindings continue to work without `--name`. The feature is
-  deployed across API, MCP (`artifact_rename`), CLI (`rename`) and an editable
-  name in the Details side panel. ART-012 … ART-014 retain their recorded
-  qualification gaps in the ledger.
+The ArkCase and Apple Systems projects on artifacts.backend.app receive individual
+immutable design publications. Use their producer configurations and stable IDs.
+The former combined Projects target is retired. CMT-022 permits live configuration
+only on explicitly opted-in views. Other pages switch to Annotate for restoration.
 
-## Current deployment
+For the running application, compare the Workspace Argo CD Application's pinned
+revision and inline image digest with its live sync status and every ready server
+pod. The separate Helm values file is a local rendering reference. Never infer
+the running revision from a historical qualification record.
 
-artifacts.backend.app runs image
+## Historical deployment — October 16, 2026
+
+artifacts.backend.app ran image
 `sha256:b01709f3e6b295f89d565e4089598835540f5945667b37eac687d0fc713cef68`
 (Artifact Server `eb1ab71`, Workspace pin `de5b9db9b`, deployed October 16).
 All four server replicas are ready on that image, Postgres schema 23 is current,
@@ -107,7 +106,6 @@ Details are in the archive and the ledger.
 
 | # | Decision | Context |
 |---|---|---|
-| 1 | **Restore on the live page?** Forms answers `as-page-restore` in Interactive preview, so Review could restore a scenario without reloading into Annotate. | Review would have to post to the live page, which CMT-022 forbids. It needs a spec amendment, journeys, and a rule for pages that never answer. Until then, Forms' default-on-load handling of `?scenario=` is fine. |
 | 2 | **Browser `auth login` 404 (CLI-001).** | No production entry point sets `apiOAuthResource` (ADR 0028 left it unset on purpose). The CLI points to `--api-key-stdin`, but `docs/cli.md` still describes a browser login. |
 | 3 | **Cloudflare Artifacts Gate 3:** deployment authorization for production configuration. | See [Published Git history](#published-git-history-cloudflare-artifacts). |
 | 4 | **MCP tool catalog endpoint** to back an admin tool-group table. | Activity, Projects and Admin follow-up. |

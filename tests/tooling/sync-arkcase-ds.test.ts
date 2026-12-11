@@ -186,6 +186,39 @@ describe("ArkCase design-system sync", () => {
     rmSync(workspace.root, {force: true, recursive: true});
   });
 
+  test("flattens local mask chunks before pruning and refuses missing masks without replacing the last good pin", () => {
+    const root = "arkcase/project/tokens";
+    const first = iconSheet.indexOf(":root");
+    const last = iconSheet.indexOf("}") + 1;
+    const chunk = `${root}/icons/masks-1.css`;
+    write(workspace.design, chunk, iconSheet.slice(first, last));
+    write(workspace.design, `${root}/icons.css`,
+      `@import url("./icons/masks-1.css");\n:root {\n  --ark-icon-empty: none;\n}${iconSheet.slice(last)}`);
+    commitDesign(workspace.design);
+    expect(runSync(workspace).status).toBe(0);
+    const sheet = vendored(workspace, "tokens/icons.css");
+    expect(sheet).not.toContain("@import");
+    expect(sheet).toContain("--ark-icon-alpha: url(");
+    expect(sheet).not.toContain("--ark-icon-gamma:");
+    expect(runSync(workspace, ["--check"]).status).toBe(0);
+    write(workspace.design, chunk, ":root {\n  --ark-icon-alpha: none;\n}");
+    commitDesign(workspace.design);
+    expect(runSync(workspace).output).toContain("--ark-icon-beta");
+    rmSync(path.join(workspace.design, chunk));
+    commitDesign(workspace.design);
+    expect(runSync(workspace).status).toBe(1);
+    expect(vendored(workspace, "tokens/icons.css")).toBe(sheet);
+  });
+
+  test.each(["../masks-1.css", "https://example.org/icons/masks-1.css", "./icons/../masks-1.css"])(
+    "rejects an unexpected mask import %s",
+    (url) => {
+      write(workspace.design, "arkcase/project/tokens/icons.css", `@import url("${url}");\n${iconSheet}`);
+      commitDesign(workspace.design);
+      expect(runSync(workspace).status).toBe(1);
+    },
+  );
+
   test("copies the entry closure with declarations, tokens, fonts and brand marks, and nothing else", () => {
     expect(runSync(workspace)).toMatchObject({status: 0});
     expect(vendoredFiles(workspace)).toEqual([

@@ -27,7 +27,7 @@ export interface TabsProps {
   variant?: 'underline' | 'stacked' | 'navy';
   /** Horizontal bar, or a vertical list with the indicator on the inline-start edge (emits aria-orientation). @default "horizontal" */
   orientation?: 'horizontal' | 'vertical';
-  /** Shows icons only; each tab keeps its label (plus countLabel) as its accessible name and title tooltip. @default false */
+  /** Shows icons only; each tab keeps its label (plus countLabel) as its accessible name and title tooltip. A tab whose drawn content does not read as its name (icon-only, a `countLabel`, a corner count, a lock) is named from a visually hidden "{label}, {count}" with the drawn label and count hidden from the name (WCAG 2.5.3). @default false */
   iconOnly?: boolean;
   /** Horizontal bars only: keeps the tabs on one line and scrolls them sideways (hidden scrollbar), fading an edge while more tabs lie beyond it and keeping the active tab in view. @default false */
   scrollable?: boolean;

@@ -22,7 +22,7 @@ export interface PanelProps {
   icon?: string;
   /** Count badge on the rail. */
   count?: React.ReactNode;
-  /** An accessible name for the rail's count where the number alone would not read — "3 unread notifications". */
+  /** An accessible name for the rail's count where the number alone would not read — "3 unread notifications". The rail button is named "Show the {name}", then `countLabel`; when that does not hold the drawn count and rail word in order, they follow it ("Show the case list: 248 Cases"), so the words the rail shows are in its name (WCAG 2.5.3). */
   countLabel?: string;
   /** Controlled pinned state. */
   pinned?: boolean;

@@ -68,6 +68,37 @@ export function rovingKeyDown(event, options) {
   return true;
 }
 
+/* The item a roving group should hold its tab stop on when focus is outside it. */
+const SELECTED = '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-checked="true"]';
+
+/**
+ * Give exactly one of the container's items the tab stop (`tabIndex` 0) and every other item
+ * `tabIndex` -1, so Tab enters and leaves the group in one step and the arrow keys
+ * (`rovingKeyDown`) move inside it. The stop is `options.active` when given; else the item that
+ * has focus; else the first selected item (`aria-current`, `aria-selected="true"` or
+ * `aria-checked="true"`, on the item or its parent); else the first usable item. Items that are
+ * disabled, hidden or inside a nested composite are skipped. Returns the stop's index, or -1.
+ */
+export function syncRovingTabStops(container, options) {
+  const { selector, active } = options || {};
+  if (!container || !selector || typeof container.querySelectorAll !== 'function') return -1;
+  const all = Array.from(container.querySelectorAll(selector));
+  const items = all.filter((el) => usable(el, container));
+  if (!items.length) return -1;
+  const doc = container.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const focused = doc ? doc.activeElement : null;
+  const marked = (el) => !!el && typeof el.matches === 'function' && el.matches(SELECTED);
+  let stop = active ? items.indexOf(active) : -1;
+  if (stop < 0) stop = items.indexOf(focused);
+  if (stop < 0) stop = items.findIndex((el) => marked(el) || (el.parentElement !== container && marked(el.parentElement)));
+  if (stop < 0) stop = 0;
+  all.forEach((el) => {
+    const next = el === items[stop] ? 0 : -1;
+    if (el.tabIndex !== next) el.tabIndex = next;
+  });
+  return stop;
+}
+
 /**
  * The single printable character a key event types, lower-cased, or null for a modified,
  * whitespace or named key. Typeahead handlers call it before `typeahead`.

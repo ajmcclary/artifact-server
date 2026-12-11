@@ -34,7 +34,7 @@ export interface CopyButtonProps {
   failedLabel?: string;
   /** Every copy is spoken here — hand it the shell's live region. */
   onAnnounce?: (text: string) => void;
-  /** Label text; omit for the icon-only row copy. */
+  /** Label text; omit for the icon-only row copy. An `aria-label` on a labelled copy must start with this text (WCAG 2.5.3), e.g. "Copy Link, Agency preview" under "Copy Link"; while `copiedLabel` shows, the shown words are the name. */
   children?: React.ReactNode;
   /** Style overrides for the CopyButton root. */
   style?: React.CSSProperties;

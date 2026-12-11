@@ -31,7 +31,7 @@ export interface LinkRowProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
   selected?: boolean;
   /** With `selected`, draws the 3px `list-rail` mark on the start edge — the current row of a picker list. @default false */
   rail?: boolean;
-  /** Accessible name of the row's control when its visible title does not read as one ("Open page Receipt · Default page"). */
+  /** Accessible name of the row's control when its visible title does not read as one ("Open page Receipt · Default page"). It must contain the visible title (WCAG 2.5.3, Label in Name). It is spoken from a visually hidden copy, and the drawn title, description and count are hidden from the name, so the description and count are not spoken with it. */
   ariaLabel?: string;
   /** Style overrides for the row root. */
   style?: React.CSSProperties;

@@ -31,11 +31,11 @@ export interface IconButtonProps {
   title?: string;
   /** Keyboard shortcut announced to assistive tech, emitted as `aria-keyshortcuts` (e.g. "Control+K"). */
   keyshortcuts?: string;
-  /** Small count shown after the glyph in the data face; the button becomes auto-width at the same height. */
+  /** Small count shown after the glyph in the data face; the button becomes auto-width at the same height. Without `countLabel` a string or number count joins the accessible name as drawn ("Show filters, 2"). */
   count?: React.ReactNode;
   /** Spoken meaning of `count`, appended to the accessible name (e.g. "3 open threads"); the visible count is then aria-hidden. */
   countLabel?: string;
-  /** Corner badge over the glyph, e.g. an unread count on a bell: an 11px data-face pill pinned to the top-right corner. Hidden when empty, false or 0. Decorative (aria-hidden) — give its meaning with `badgeLabel`. */
+  /** Corner badge over the glyph, e.g. an unread count on a bell: an 11px data-face pill pinned to the top-right corner. Hidden when empty, false or 0. Decorative (aria-hidden) — give its meaning with `badgeLabel`; without one a string or number badge joins the accessible name as drawn. */
   badge?: React.ReactNode;
   /** Spoken meaning of `badge`, appended to the accessible name while the badge shows, e.g. "3 unread". */
   badgeLabel?: string;

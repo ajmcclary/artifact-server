@@ -78,7 +78,10 @@ export function IconButton({
   // A countLabel joins the accessible name ("Comments, 3 open threads"); the
   // visible count itself is decorative once the name carries it.
   const hasBadge = badge != null && badge !== false && badge !== '' && badge !== 0;
-  const name = [label, countLabel, hasBadge ? badgeLabel : null].filter(Boolean).join(', ');
+  /* A drawn count or badge with no spoken meaning joins the name as drawn, so the name holds
+     every word the button shows (WCAG 2.5.3, Label in Name): "Show filters, 2". */
+  const drawn = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : null);
+  const name = [label, countLabel || (hasCount ? drawn(count) : null), hasBadge ? (badgeLabel || drawn(badge)) : null].filter(Boolean).join(', ');
   const badgeFills = {
     critical: { bg: 'var(--pill-critical-bg, #d83506)', fg: 'var(--pill-critical-fg, #ffffff)' },
     primary: { bg: 'var(--bs-primary, #0079a8)', fg: 'var(--text-on-primary, #ffffff)' },

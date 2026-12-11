@@ -1,4 +1,5 @@
 import React from 'react';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 
 /* Persistent status rail colours for `tone`. The rail is a 3px mark, not text. */
 const RAIL_TONES = {
@@ -25,8 +26,13 @@ const RAIL_TONES = {
  * aria-current alone. An interactive, enabled, unselected row takes the 5% hover wash;
  * `hover={false}` opts out. `as="button"` renders a native button: no role, no tabIndex, no key
  * handler — the element already has them — and native `disabled`.
+ *
+ * `semantics="option"` makes the row a listbox option (`role="option"`, `aria-selected`) for a
+ * list wrapped in `RovingGroup role="listbox"`; the default keeps the button role and
+ * `aria-current`, so the selected row's Bold icon (automatic under `aria-current` or
+ * `aria-selected="true"`) appears either way.
  */
-export function SelectableRow({ selected, onSelect, disabled, as = 'div', label, padding = '10px 16px', rail = true, tone, railColor, hover = true, style, children, ...rest }) {
+export function SelectableRow({ selected, onSelect, disabled, as = 'div', label, padding = '10px 16px', rail = true, tone, railColor, hover = true, semantics = 'current', style, children, ...rest }) {
   const Tag = as;
   /* The 5% hover wash, only on a row that answers a click: interactive, enabled, not already
      carrying the 10% selected wash. Tracked in state because an inline style has no :hover. */
@@ -35,6 +41,9 @@ export function SelectableRow({ selected, onSelect, disabled, as = 'div', label,
   const hoverable = hover && !disabled && !selected && !!(onSelect || rest.onClick);
   const washed = hoverable && pointed;
   const native = as === 'button';
+  /* `semantics="option"` is a listbox's row: role option and aria-selected, in place of the
+     button role and aria-current. It keeps its role while disabled, as an option must. */
+  const option = semantics === 'option';
   const status = railColor || (tone ? RAIL_TONES[tone] || RAIL_TONES.neutral : null);
   const railPaint = status || (selected ? 'var(--list-rail, #0079a8)' : 'transparent');
   const act = (e) => { if (!disabled && onSelect) onSelect(e); };
@@ -45,11 +54,11 @@ export function SelectableRow({ selected, onSelect, disabled, as = 'div', label,
     <Tag
       type={native ? 'button' : undefined}
       disabled={native && disabled ? true : undefined}
-      role={native || disabled ? undefined : 'button'}
+      role={option ? 'option' : native || disabled ? undefined : 'button'}
       tabIndex={native || disabled ? undefined : 0}
-      aria-disabled={!native && disabled ? 'true' : undefined}
-      aria-current={selected ? 'true' : undefined}
-      aria-label={label}
+      aria-disabled={(!native || option) && disabled ? 'true' : undefined}
+      aria-current={!option && selected ? 'true' : undefined}
+      aria-selected={option ? !!selected : undefined}
       data-selectable-row=""
       data-selected={selected ? '' : undefined}
       data-row-tone={tone || undefined}
@@ -69,7 +78,16 @@ export function SelectableRow({ selected, onSelect, disabled, as = 'div', label,
       onMouseEnter={(e) => { setPointed(true); if (onMouseEnter) onMouseEnter(e); }}
       onMouseLeave={(e) => { setPointed(false); if (onMouseLeave) onMouseLeave(e); }}
     >
-      {children}
+      {/* `label` names the row from a visually hidden line, not an aria-label, and the drawn
+          body is hidden from the name (a button's or option's body is presentational anyway).
+          An aria-label would have to hold every word the body draws, in order (WCAG 2.5.3);
+          the label holds the row's title instead, and the rest stays what it looks like. */}
+      {label ? (
+        <React.Fragment>
+          <VisuallyHidden>{label}</VisuallyHidden>
+          <span aria-hidden="true" data-selectable-row-body="" style={{ display: 'contents' }}>{children}</span>
+        </React.Fragment>
+      ) : children}
     </Tag>
   );
 }

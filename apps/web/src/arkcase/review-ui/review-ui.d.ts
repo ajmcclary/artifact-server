@@ -72,7 +72,7 @@ export interface VersionMenuEntry {
 export interface VersionPageMenuProps {
   /** Visible trigger text, e.g. "v7 · index". */
   label: string;
-  /** Spoken trigger name, e.g. "Version 7, the current version · Page index · Choose a version or page". */
+  /** Spoken trigger name, e.g. "v7, the current version · Page index.html · Choose a version or page" (it starts with the visible label, WCAG 2.5.3). */
   ariaLabel: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -119,7 +119,7 @@ export interface ArtifactBreadcrumbProps {
 export interface VersionMenuProps {
   /** Visible crumb text, e.g. "v7". */
   label: string;
-  /** Spoken crumb name, e.g. "Version 7, the current version · Choose a version". */
+  /** Spoken crumb name, e.g. "v7, the current version · Choose a version" (it starts with the visible label, WCAG 2.5.3). */
   ariaLabel: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -144,7 +144,7 @@ export interface VersionMenuProps {
 export interface PageMenuProps {
   /** Visible crumb text: the page's path, or "Gallery". The crumb carries `aria-current="page"`. */
   label: string;
-  /** Spoken crumb name, e.g. "Page index · Choose a page". */
+  /** Spoken crumb name, e.g. "Page index.html · Choose a page" (it contains the visible label, WCAG 2.5.3). */
   ariaLabel: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;

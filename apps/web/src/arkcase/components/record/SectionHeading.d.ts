@@ -25,6 +25,12 @@ export interface SectionHeadingProps extends Omit<React.HTMLAttributes<HTMLDivEl
   stackBelow?: number | null;
   /** The section's actions, at the end of the row; they wrap. */
   children?: React.ReactNode;
+  /** Makes the heading element (`h1`–`h6`) a script focus target: `tabIndex={-1}` and `data-section-heading-focus`, so a route change can call `focus()` on the page title. It never becomes a tab stop. @default false */
+  focusTarget?: boolean;
+  /** Ref to the heading element itself (not the root), e.g. to focus it after a route change. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  /** Extra attributes for the heading element (`id`, `data-*`, `aria-describedby`); its `style` merges after the size step's. */
+  headingProps?: React.HTMLAttributes<HTMLHeadingElement> & { [dataAttribute: `data-${string}`]: string | undefined };
   /** Style overrides for the SectionHeading root (the query-container wrapper when stacking is on). */
   style?: React.CSSProperties;
 }

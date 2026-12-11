@@ -6,6 +6,10 @@ import { useResizeSeam } from '../panel/resize-seam.jsx';
 import { Tooltip } from '../feedback/Tooltip.jsx';
 import { matchesMedia, countText } from './nav-helpers.jsx';
 import { isModifiedClick } from '../utilities/link-click.jsx';
+import { syncRovingTabStops } from '../utilities/a11y-keys.jsx';
+
+/* The items the arrow keys walk in each list (and, with `rovingFocus`, that share its tab stop). */
+const NAV_ITEMS = 'a[href], button:not([disabled])';
 
 const RAIL_WIDTH = 'var(--navigator-rail-width, 52px)';
 const GROUP_LABEL = { fontSize: 'var(--font-size-label, 11px)', fontWeight: 700, letterSpacing: 'var(--letter-spacing-wide, .025em)', textTransform: 'uppercase', color: 'var(--ac-nav-secondary, var(--text-secondary, #5a6268))', whiteSpace: 'nowrap' };
@@ -45,7 +49,7 @@ export function SideNav({
   items = [], activeLink, isOpen = true, onClose, onSelect, title = 'Navigation', inline = false, style,
   mode: modeProp, tone = 'default', surface = 'default', embedded = false, pinned = false, onPinChange, footerMeta, header, footer, footerRail, width, onAnnounce,
   pinName = 'the menu', pinLabelVisible = true, currentLabel,
-  resizable = false, onWidthChange, minWidth = 180, maxWidth = 420,
+  resizable = false, onWidthChange, minWidth = 180, maxWidth = 420, rovingFocus = false,
   ...rest
 }) {
   /* An embedded view list (inside a Panel): expanded, no title row, full width, no edge rule. */
@@ -87,6 +91,16 @@ export function SideNav({
   const railListRef = React.useRef(null);
   const prevFocus = React.useRef(null);
   const peekOpen = isPeek && peek;
+  /* `rovingFocus`: each item list is one tab stop — the current item, else the first — and the
+     arrow keys move within it. Re-synced after every render, since the current item moves. */
+  React.useEffect(() => {
+    if (!rovingFocus) return;
+    [listRef.current, railListRef.current].forEach((el) => { if (el) syncRovingTabStops(el, { selector: NAV_ITEMS }); });
+  });
+  const onListFocus = (e) => {
+    const item = e.target && typeof e.target.closest === 'function' ? e.target.closest(NAV_ITEMS) : null;
+    if (item && e.currentTarget.contains(item)) syncRovingTabStops(e.currentTarget, { selector: NAV_ITEMS, active: item });
+  };
 
   // WCAG 2.4.3 — move focus into the drawer on open, restore it on close.
   React.useEffect(() => {
@@ -158,12 +172,13 @@ export function SideNav({
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) > -1) {
       const region = [listRef.current, railListRef.current].find((el) => el && el.contains(e.target));
       if (!region) return;
-      const items = Array.from(region.querySelectorAll('a[href], button:not([disabled])'));
+      const items = Array.from(region.querySelectorAll(NAV_ITEMS));
       const at = items.indexOf(e.target);
       if (at < 0) return;
       e.preventDefault(); e.stopPropagation();
       const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.min(items.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)));
       items[next].focus();
+      if (rovingFocus) syncRovingTabStops(region, { selector: NAV_ITEMS, active: items[next] });
       return;
     }
     if (!isDrawer || e.key !== 'Tab') return;
@@ -253,7 +268,8 @@ export function SideNav({
     const control = React.createElement(
       isLink ? 'a' : 'button',
       {
-        ...base, 'aria-label': name,
+        /* The rail draws only the icon and the count, so the count joins the name (WCAG 2.5.3). */
+        ...base, 'aria-label': item.count != null ? name + ', ' + countText(item.count) : name,
         onClick: onItemClick(item),
         onMouseEnter: () => setHover(i),
         onMouseLeave: () => setHover(null),
@@ -280,7 +296,7 @@ export function SideNav({
   };
 
   const list = (rail) => (
-    <div ref={rail ? railListRef : listRef} style={rail ? { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '4px 0', display: 'flex', flexDirection: 'column' } : { flex: 1, overflowY: 'auto', padding: '0.5rem 0' }}>
+    <div ref={rail ? railListRef : listRef} onFocus={rovingFocus ? onListFocus : undefined} style={rail ? { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '4px 0', display: 'flex', flexDirection: 'column' } : { flex: 1, overflowY: 'auto', padding: '0.5rem 0' }}>
       {(rail ? items.filter((it) => it.depth !== 1) : items).map((item, i, shown) => (
         <React.Fragment key={item.id != null ? item.id : i}>
           {groupHeader(item, i, rail, i > 0 ? shown[i - 1] : null)}

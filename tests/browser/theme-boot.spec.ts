@@ -6,6 +6,28 @@ import {localLogin, startBrowserFixture, stopBrowserFixture} from "./browser-fix
 const paintOrder = z.array(z.enum(["body", "theme"]));
 
 test.describe("ArkCase theme boot", () => {
+  test("production CSS paints the search glyph in normal and selected states", async ({browser}) => {
+    const fixture = await startBrowserFixture(browser);
+    try {
+      await localLogin(fixture);
+      const masks = await fixture.page.evaluate(() => {
+        const icon = document.createElement("i");
+        icon.className = "bi bi-search";
+        document.body.append(icon);
+        const normal = getComputedStyle(icon, "::after").maskImage;
+        icon.dataset["iconState"] = "active";
+        const selected = getComputedStyle(icon, "::after").maskImage;
+        icon.remove();
+        return {normal, selected};
+      });
+      expect(masks.normal).toContain("data:image/svg+xml");
+      expect(masks.selected).toContain("data:image/svg+xml");
+      expect(masks.selected).not.toBe(masks.normal);
+    } finally {
+      await stopBrowserFixture(fixture);
+    }
+  });
+
   test("the stored theme mode is on <html> before the body is parsed", async ({browser}) => {
     const fixture = await startBrowserFixture(browser);
     try {

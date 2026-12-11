@@ -21,7 +21,7 @@ export interface AccountButtonProps extends Omit<React.ButtonHTMLAttributes<HTML
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   /** `aria-haspopup` value; pass null for a plain button. @default "menu" */
   hasPopup?: 'menu' | 'dialog' | 'listbox' | 'true' | null;
-  /** Accessible name override. @default "Account menu: {name}, {role}" */
+  /** Accessible name override; it must contain the drawn name (WCAG 2.5.3). Spoken from a visually hidden copy, with the drawn avatar, name and role hidden from the name. @default "Account menu: {name}, {role}" */
   label?: string;
   /** Style overrides for the button. Navigation placement inherits LeftNav/SideNav scoped foreground and hover colors. */
   style?: React.CSSProperties;

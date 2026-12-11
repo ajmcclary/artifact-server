@@ -20,6 +20,12 @@ readonly artifactserver_minio_container="${artifactserver_cluster_name}-minio"
 readonly artifactserver_postgres_volume="${artifactserver_postgres_container}-data"
 readonly artifactserver_minio_volume="${artifactserver_minio_container}-data"
 
+# kind writes and switches the current context. Keep both clusters and cleanup
+# inside the test directory, even when the operator is using a real cluster.
+artifactserver_helm_tmp=$(mktemp -d)
+readonly artifactserver_helm_tmp
+export KUBECONFIG="$artifactserver_helm_tmp/config"
+
 cleanup() {
   docker unpause "$artifactserver_postgres_container" "$artifactserver_minio_container" >/dev/null 2>&1 || true
   kind delete cluster --name "$artifactserver_cluster_name" >/dev/null 2>&1 || true
@@ -28,6 +34,8 @@ cleanup() {
   docker rm --force "${artifactserver_cluster_name}-team-postgres" "${artifactserver_cluster_name}-team-minio" >/dev/null 2>&1 || true
   docker rm --force "$artifactserver_postgres_container" "$artifactserver_minio_container" >/dev/null 2>&1 || true
   docker volume rm --force "$artifactserver_postgres_volume" "$artifactserver_minio_volume" >/dev/null 2>&1 || true
+  rm -f "$KUBECONFIG" "$KUBECONFIG.lock"
+  rmdir "$artifactserver_helm_tmp" || true
   docker image rm --force "$artifactserver_test_image" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM

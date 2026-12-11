@@ -8,7 +8,7 @@ export interface CrumbMenuRenderProps {
 export interface CrumbMenuProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'title' | 'children'> {
   /** The crumb's visible text — the current choice ("v7", "index.html"); it truncates at `maxWidth`. */
   label: React.ReactNode;
-  /** Accessible name of the trigger, naming the place and the action: "Version 7, the current version · Choose a version". */
+  /** Accessible name of the trigger, naming the place and the action. It starts with the visible `label` (WCAG 2.5.3, Label in Name): "v7, the current version · Choose a version", never "Version 7 · …" under a "v7" label. */
   ariaLabel?: string;
   /** The menu's name: the Popover's label and the phone sheet's title, e.g. "Choose a page". */
   title: string;

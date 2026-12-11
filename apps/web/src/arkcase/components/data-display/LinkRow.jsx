@@ -1,4 +1,5 @@
 import React from 'react';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 
 const DENSITY = {
   comfortable: { pad: '10px 14px', gap: 10, title: 'var(--font-size-dense, 13px)', desc: 'var(--font-size-xs, 12px)', radius: 0 },
@@ -30,6 +31,12 @@ export function LinkRow({
   const titleTone = tone || (hasDesc ? 'link' : 'body');
   const hasCount = count != null && count !== '';
   const stacked = hasCount && countLabel != null && countLabel !== '';
+  /* `ariaLabel` names the row in place of its visible text. It is spoken from a visually
+     hidden copy rather than an aria-label attribute, and the drawn title, description and
+     count are hidden from the name: the label must contain the visible title (WCAG 2.5.3),
+     while the secondary description and count stay what they look like — detail. */
+  const named = ariaLabel != null && ariaLabel !== '';
+  const drawn = named ? 'true' : undefined;
 
   const inner = (
     <React.Fragment>
@@ -39,7 +46,8 @@ export function LinkRow({
           color: iconTone === 'muted' ? 'var(--text-secondary, #5a6268)' : 'var(--text-link, #0079a8)',
         }} />
       )}
-      <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: hasDesc ? (density === 'compact' ? 2 : 3) : 0 }}>
+      {named && <VisuallyHidden>{ariaLabel}</VisuallyHidden>}
+      <span aria-hidden={drawn} style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: hasDesc ? (density === 'compact' ? 2 : 3) : 0 }}>
         <span data-link-row-title="" style={{
           fontSize: d.title, lineHeight: 1.35,
           fontWeight: titleTone === 'link' ? (density === 'compact' ? 500 : 600) : 400,
@@ -56,12 +64,12 @@ export function LinkRow({
       </span>
       {hasCount && (
         stacked ? (
-          <span data-link-row-count="" style={{ flex: 'none', textAlign: 'right', lineHeight: 1.2 }}>
+          <span data-link-row-count="" aria-hidden={drawn} style={{ flex: 'none', textAlign: 'right', lineHeight: 1.2 }}>
             <span style={{ display: 'block', fontFamily: DATA, fontVariantNumeric: 'var(--font-numeric-feature, tabular-nums)', fontSize: 18, fontWeight: 600, color: 'var(--text-body, #212529)' }}>{count}</span>
             <span style={{ display: 'block', fontSize: 'var(--font-size-label, 11px)', color: 'var(--text-secondary, #5a6268)' }}>{countLabel}</span>
           </span>
         ) : (
-          <span data-link-row-count="" style={{ flex: 'none', fontFamily: DATA, fontVariantNumeric: 'var(--font-numeric-feature, tabular-nums)', fontSize: 'var(--font-size-sm, 14px)', fontWeight: 600, color: 'var(--text-link-hover, #005a7d)' }}>{count}</span>
+          <span data-link-row-count="" aria-hidden={drawn} style={{ flex: 'none', fontFamily: DATA, fontVariantNumeric: 'var(--font-numeric-feature, tabular-nums)', fontSize: 'var(--font-size-sm, 14px)', fontWeight: 600, color: 'var(--text-link-hover, #005a7d)' }}>{count}</span>
         )
       )}
       {chevron && (
@@ -78,8 +86,8 @@ export function LinkRow({
   };
   const hoverProps = { onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) };
   const main = href
-    ? <a href={href} onClick={onSelect} data-link-row-control="" aria-label={ariaLabel} aria-current={selected ? 'true' : undefined} style={control}>{inner}</a>
-    : <button type="button" onClick={onSelect} data-link-row-control="" aria-label={ariaLabel} aria-current={selected ? 'true' : undefined} style={control}>{inner}</button>;
+    ? <a href={href} onClick={onSelect} data-link-row-control="" aria-current={selected ? 'true' : undefined} style={control}>{inner}</a>
+    : <button type="button" onClick={onSelect} data-link-row-control="" aria-current={selected ? 'true' : undefined} style={control}>{inner}</button>;
 
   return (
     <div

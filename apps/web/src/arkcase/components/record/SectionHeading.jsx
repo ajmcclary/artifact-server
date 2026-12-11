@@ -45,7 +45,7 @@ function ensureSectionHeadingStyles(below) {
  * which stacks its actions under the title below a 720px container. The heading
  * element holds the title text alone; count, meta, eyebrow and subtitle are siblings.
  */
-export function SectionHeading({ level, size = 'md', title, titleFace = 'display', badge, eyebrow, subtitle, count, countTone = 'primary', meta, stackBelow, children, style, ...rest }) {
+export function SectionHeading({ level, size = 'md', title, titleFace = 'display', badge, eyebrow, subtitle, count, countTone = 'primary', meta, stackBelow, focusTarget = false, headingRef, headingProps, children, style, ...rest }) {
   const sz = size === 'default' ? 'md' : SECTION_HEADING_TITLE[size] ? size : 'md';
   const page = sz === 'lg' || sz === 'xl';
   const lvl = level != null ? level : sz === 'lg' ? 1 : sz === 'xl' ? 2 : 4;
@@ -60,7 +60,19 @@ export function SectionHeading({ level, size = 'md', title, titleFace = 'display
   const dataFace = titleFace === 'data'
     ? { fontFamily: 'var(--font-data, "Source Code Pro", ui-monospace, monospace)', fontVariantNumeric: 'var(--font-numeric-feature, tabular-nums)', fontWeight: 600, color: 'var(--text-navy, #073652)' }
     : null;
-  const heading = <H data-section-heading-face={dataFace ? 'data' : undefined} style={{ ...SECTION_HEADING_TITLE[sz], ...dataFace }}>{title}</H>;
+  /* `focusTarget` makes the heading element itself a script focus target (tabIndex -1, never a
+     tab stop), so a route change can move focus to the page title; `headingRef` reaches it and
+     `headingProps` adds attributes (data-*, id) to it. */
+  const heading = (
+    <H
+      {...headingProps}
+      ref={headingRef}
+      tabIndex={focusTarget ? -1 : headingProps && headingProps.tabIndex}
+      data-section-heading-focus={focusTarget ? '' : undefined}
+      data-section-heading-face={dataFace ? 'data' : undefined}
+      style={{ ...SECTION_HEADING_TITLE[sz], ...dataFace, ...(headingProps && headingProps.style) }}
+    >{title}</H>
+  );
   const badgeNode = badge != null && badge !== false && badge !== '' && (
     <span data-section-heading-badge="" style={{ display: 'inline-flex', alignItems: 'center', flex: 'none' }}>{badge}</span>
   );

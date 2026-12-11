@@ -3,6 +3,7 @@ import { panelBudgetContext } from './PanelBudget.jsx';
 import { useResizeSeam } from './resize-seam.jsx';
 import { splitSlots } from '../utilities/slots.jsx';
 import { Button } from '../actions/Button.jsx';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 import { PIN_CUE_MS, PIN_RING, PIN_CUE_CHIP_STYLE, ensurePinCueKeyframes } from './PinCue.jsx';
 
 /**
@@ -67,6 +68,14 @@ function isFocusVisible(el) {
   try { return el.matches(':focus-visible'); } catch (_) { return true; }
 }
 const capitalise = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+/* Whether `name` holds the words of `drawn` in order and side by side, ignoring case and
+   punctuation — the WCAG 2.5.3 (Label in Name) test for a name the drawn text must sit in. */
+const words = (t) => String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const holdsWords = (name, drawn) => {
+  const n = words(name), d = words(drawn);
+  for (let i = 0; i + d.length <= n.length; i++) if (d.every((w, j) => n[i + j] === w)) return true;
+  return false;
+};
 
 /* The pin itself — 24px hit area, ghost hover at the 5% ArkCase blue rung, pressed at 10%. */
 function PinButton({ pressed, label, disabled, onClick, cue, reduce, buttonRef, onFocus, onBlur }) {
@@ -378,12 +387,19 @@ export function Panel({
     </div>
   );
 
+  /* The rail button is named "Show the case list" from a visually hidden line, and the drawn
+     count and word are hidden from the name. When that name does not already hold the drawn
+     words in their drawn order (a rail word other than the name, a count), they follow it —
+     "Show the case list: Cases" — so the words the rail shows are in its name (WCAG 2.5.3). */
+  const railWord = railLabel != null ? railLabel : Name;
+  const railBase = 'Show the ' + name + (count != null && countLabel ? ', ' + countLabel : '');
+  const railDrawn = (count != null ? count + ' ' : '') + railWord;
+  const railName = holdsWords(railBase, railDrawn) ? railBase : railBase + ': ' + railDrawn;
   const rail = !isPinned && !floating && (
     <React.Fragment>
       <button
         ref={railBtnRef}
         type="button"
-        aria-label={'Show the ' + name}
         title={'Show the ' + name}
         aria-expanded={canPeek ? peeking : undefined}
         onClick={() => { if (canPeek) setPeeking(!peeking); }}
@@ -396,15 +412,17 @@ export function Panel({
           transition: reduce ? 'none' : 'background-color .15s ease',
         }}
       >
+        <VisuallyHidden>{railName}</VisuallyHidden>
         {icon && <i aria-hidden="true" className={'bi ' + icon} style={{ fontSize: 'var(--icon-sm, 14px)', color: 'var(--text-data, #495057)' }} />}
         {count != null && (
-          <span aria-label={countLabel} style={{
+          <span aria-hidden="true" style={{
             display: 'inline-block', minWidth: 18, padding: '1px 5px', borderRadius: 'var(--radius-pill, 10px)',
             background: 'var(--pill-neutral-bg, #e9ecef)', color: 'var(--pill-neutral-fg, #495057)',
             fontFamily: 'var(--font-data, "Source Code Pro", ui-monospace, monospace)', fontSize: 'var(--font-size-label, 11px)', fontWeight: 600, lineHeight: '14px',
           }}>{count}</span>
         )}
-        <span style={{ writingMode: 'vertical-rl', fontSize: 'var(--font-size-label, 11px)', letterSpacing: '.05em', color: 'var(--text-secondary, #5a6268)', whiteSpace: 'nowrap' }}>{railLabel != null ? railLabel : Name}</span>
+        {' '}
+        <span aria-hidden="true" style={{ writingMode: 'vertical-rl', fontSize: 'var(--font-size-label, 11px)', letterSpacing: '.05em', color: 'var(--text-secondary, #5a6268)', whiteSpace: 'nowrap' }}>{railWord}</span>
       </button>
       {railPin}
     </React.Fragment>

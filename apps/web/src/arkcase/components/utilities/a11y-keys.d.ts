@@ -50,6 +50,22 @@ export interface KeyEventLike {
  */
 export function rovingKeyDown(event: KeyEventLike, options: RovingOptions): boolean;
 
+/** Options for `syncRovingTabStops`. */
+export interface RovingTabStopOptions {
+  /** CSS selector for the group's items (disabled, hidden and nested-composite matches are skipped and set to -1). */
+  selector: string;
+  /** The item that takes the stop, e.g. the one an arrow key just focused. */
+  active?: Element | null;
+}
+
+/**
+ * Give one of the container's items `tabIndex` 0 and the rest -1, so Tab enters and leaves the
+ * group in one step. The stop is `options.active`, else the focused item, else the first item
+ * marked `aria-current`, `aria-selected="true"` or `aria-checked="true"` (on the item or its
+ * parent), else the first usable item. Returns the stop's index, or -1 when there are no items.
+ */
+export function syncRovingTabStops(container: Element | null | undefined, options: RovingTabStopOptions): number;
+
 /** The single printable character a key event types, lower-cased; null for modified, whitespace or named keys. */
 export function typeaheadChar(event: Pick<KeyEventLike, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>): string | null;
 

@@ -1,9 +1,9 @@
 {
-  "commit": "0cc2c703450459861ab9d6246460e26c956057ba",
+  "commit": "21422802b1a262aff2c6ba74dd086daee0583532",
   "entriesSha256": "e9f41a863bb82dc466e0b396e151cc02f618be2e18e2963d605779293ddf2068",
   "files": {
     "README.md": {
-      "sha256": "3228f1a4c133a0ff82297b3f2486c41f86c42305eba0b1b36bdc8ed8f9df74e7",
+      "sha256": "6490d7a7bbc219f037f88e206b5665b6357d3e2455280d7a1d6b4678ec5b9d14",
       "source": null
     },
     "brand/arkcase-emblem.svg": {
@@ -31,11 +31,11 @@
       "source": "arkcase/project/components/actions/Button.jsx"
     },
     "components/actions/CopyButton.d.ts": {
-      "sha256": "be430d0cf8e4ba74b2f81cf422fea208c67f93a0fc22e7ad083fb68206e73604",
+      "sha256": "d4f97bb69034c4bb79908971716235bc5c4cd0434574d5a844f23323cde8d433",
       "source": "arkcase/project/components/actions/CopyButton.d.ts"
     },
     "components/actions/CopyButton.jsx": {
-      "sha256": "ad3e1aa8b25d720e892c2ef7ed23c0bf791b1d2a87e83250f9205487ab0db859",
+      "sha256": "820e364cf6f61617cbe55d1f83865386c145638823f714814c8a31451defb0e2",
       "source": "arkcase/project/components/actions/CopyButton.jsx"
     },
     "components/actions/FilterMenu.d.ts": {
@@ -47,11 +47,11 @@
       "source": "arkcase/project/components/actions/FilterMenu.jsx"
     },
     "components/actions/IconButton.d.ts": {
-      "sha256": "99d71e06726d39e3ef82302f7ac04be577d6b246b14cc67cef77c68220626435",
+      "sha256": "b655f43026dccfacfc7a40af8ef3a36645b9927a5e0cfcb88038259a76e9dbc2",
       "source": "arkcase/project/components/actions/IconButton.d.ts"
     },
     "components/actions/IconButton.jsx": {
-      "sha256": "3e34268dd96c391248c9e8415af4041f6b2a92ce23291f42014cb0a4d2b3fcb7",
+      "sha256": "cdf285c407b98e72bc8af1cfc31c590e67fd266b62a003a76774b0d2be6923c5",
       "source": "arkcase/project/components/actions/IconButton.jsx"
     },
     "components/actions/LoadMore.d.ts": {
@@ -263,11 +263,11 @@
       "source": "arkcase/project/components/data-display/IdentityBlock.jsx"
     },
     "components/data-display/LinkRow.d.ts": {
-      "sha256": "58393e270ad613d9d966876b84e4db4b3bc6819d4706cd7c25cd47fedd3b6406",
+      "sha256": "ddce2367cf97e315367b1883cc235ffca6eea67fa4c2af1cff2ab86e544cb751",
       "source": "arkcase/project/components/data-display/LinkRow.d.ts"
     },
     "components/data-display/LinkRow.jsx": {
-      "sha256": "86c0d53df3882333cd197bcc24ad96c1791ac7c4e04ca92b00393a4b94f33969",
+      "sha256": "be1e07d3020c024bdd610e84f461249f8da83102ed865319151efb996e7a737e",
       "source": "arkcase/project/components/data-display/LinkRow.jsx"
     },
     "components/data-display/MentionText.d.ts": {
@@ -295,11 +295,11 @@
       "source": "arkcase/project/components/data-display/ShortcutKey.jsx"
     },
     "components/data-display/StatusPill.d.ts": {
-      "sha256": "ad28d69da3bd9fbc18fdd181a4ccd9c649e90ed417b035550a6f5b3e911f7281",
+      "sha256": "5581b7d015f2486211a2660292df3966fd77c7a3b07b421665d40c115c4b0b51",
       "source": "arkcase/project/components/data-display/StatusPill.d.ts"
     },
     "components/data-display/StatusPill.jsx": {
-      "sha256": "6774541e8361cacc9838eafde0afb76a33c6800c3e9a241ca9dcf737c9a5d559",
+      "sha256": "408a48b0cc89a27655e52e2d1f9719195db1fa2c1b2ee0a536a8835970a93483",
       "source": "arkcase/project/components/data-display/StatusPill.jsx"
     },
     "components/data-display/Tag.d.ts": {
@@ -311,11 +311,11 @@
       "source": "arkcase/project/components/data-display/Tag.jsx"
     },
     "components/data-display/Timeline.d.ts": {
-      "sha256": "6126099489beb45253a47a355f720a1f0bc96f50b34baa95c9006374bad9ac25",
+      "sha256": "47c1e7406d4b7db38b0f149db00599328ff847081706f5b69560b6221b8e47d8",
       "source": "arkcase/project/components/data-display/Timeline.d.ts"
     },
     "components/data-display/Timeline.jsx": {
-      "sha256": "5e180b19e74f9f96eee8c04eb2ceb0d5c656330f926b621b4647e24fc6af991e",
+      "sha256": "f78b67107945d1592dcbaa79d2762e0a94215fdd4f1a07eed9b76c67db14c7ef",
       "source": "arkcase/project/components/data-display/Timeline.jsx"
     },
     "components/feedback/Alert.d.ts": {
@@ -467,20 +467,24 @@
       "source": "arkcase/project/components/forms/field-chrome.jsx"
     },
     "components/grid/DataGrid.d.ts": {
-      "sha256": "26f60879a183155774171ece5fdfa4103c2359e22199286547111e782c32ab9e",
+      "sha256": "4c7f72a7b90f1b42f076bc1d6f5c4766aa76b6b7f91f2644e2276c8ac0db7fb0",
       "source": "arkcase/project/components/grid/DataGrid.d.ts"
     },
     "components/grid/DataGrid.jsx": {
-      "sha256": "5c11c7935334d89a0bdf97237bdbee64938525404d322d108b0567b123fc1903",
+      "sha256": "f234519848f81d424413a77414a3086409c8959f8faa6c709c5236dea2621eef",
       "source": "arkcase/project/components/grid/DataGrid.jsx"
     },
     "components/grid/data-grid-controller.js": {
-      "sha256": "48c8e1568f1bf969b0e47dfa9cd4f88b294b92f35296b3fe2bceedd74a77f575",
+      "sha256": "0b889e3a1439fde980e89b2ef85140d83cde8c853d8326f32cdc6502c51c98f6",
       "source": "arkcase/project/components/grid/data-grid-controller.js"
     },
     "components/grid/data-grid-model.js": {
       "sha256": "4fd978ea766583c9bc7dc88ac0e903aeb14df63409724979f0e88171c27f58a2",
       "source": "arkcase/project/components/grid/data-grid-model.js"
+    },
+    "components/grid/data-grid-prefs.js": {
+      "sha256": "cbeedc8a96513560c78a84b831232fd837b137292807c0a8d86926f055b6c71e",
+      "source": "arkcase/project/components/grid/data-grid-prefs.js"
     },
     "components/grid/data-grid-view.jsx": {
       "sha256": "5d9bb498be8afbf2c49b62eb956cba207720c5a303dd390eb8a7ffa67a1aa9ca",
@@ -495,7 +499,7 @@
       "source": "arkcase/project/components/navigation/Breadcrumb.jsx"
     },
     "components/navigation/CrumbMenu.d.ts": {
-      "sha256": "f2edbf95dd1af574424b66e8968e9b6ac08748dced905950d5134e2e00b8eb5f",
+      "sha256": "7b70f81f9a4c71bae6e7bd77f7fd242852553631e7e28dbde265e1c0cc22aea1",
       "source": "arkcase/project/components/navigation/CrumbMenu.d.ts"
     },
     "components/navigation/CrumbMenu.jsx": {
@@ -535,19 +539,19 @@
       "source": "arkcase/project/components/navigation/SegmentedControl.jsx"
     },
     "components/navigation/SideNav.d.ts": {
-      "sha256": "e41b2fe3a74f859ace222cd6cff6a446d3bff9cc24f67b1ae778a1050bc1dd3d",
+      "sha256": "21db5971b769a2f4ba9e3ff0795f81dbe3f29bf359fe171bac3b07a7c18d68be",
       "source": "arkcase/project/components/navigation/SideNav.d.ts"
     },
     "components/navigation/SideNav.jsx": {
-      "sha256": "8f3faa21506f12e20ab6d7923bb2d43da1aa74a168d0555475151d7a28537b5d",
+      "sha256": "e56b2a66e413ff195c77a6b1a729ba0f5e1715a5057ecc73c950603b5b629e54",
       "source": "arkcase/project/components/navigation/SideNav.jsx"
     },
     "components/navigation/Tabs.d.ts": {
-      "sha256": "e5bf98ba04d26d9cbad54d6de25c615d749e8009c65034ac8598d2a2b71d1575",
+      "sha256": "dd11b29f80832335dfc1016eaaba81cf341b6e40a5916eb1a5dd5fbba927a303",
       "source": "arkcase/project/components/navigation/Tabs.d.ts"
     },
     "components/navigation/Tabs.jsx": {
-      "sha256": "6e0536f078f42543c6565820e39712806e6192aba204f875b3c8414ed0e67025",
+      "sha256": "fa342b5fc205793f85a32819c9e7c27998041f4b96e27340f59d08120fae5bfd",
       "source": "arkcase/project/components/navigation/Tabs.jsx"
     },
     "components/navigation/TreeView.d.ts": {
@@ -587,11 +591,11 @@
       "source": "arkcase/project/components/overlays/CommandPalette.jsx"
     },
     "components/overlays/Menu.d.ts": {
-      "sha256": "10b320316353ebbcbccbc541b1d90c346d76178a6a366386b54010caeefd9e13",
+      "sha256": "c2c7d46dbaf42e1c0ab7d5477665829708a5816be5758da5aaaac47577b022a3",
       "source": "arkcase/project/components/overlays/Menu.d.ts"
     },
     "components/overlays/Menu.jsx": {
-      "sha256": "d2e2818e0bc0416702b29eea387a493a696380cc336d8c89fc1df2c3bf72b233",
+      "sha256": "111644d230a0941b3d23452cef5add855c4a645c552fc558008041256c3b790e",
       "source": "arkcase/project/components/overlays/Menu.jsx"
     },
     "components/overlays/Modal.d.ts": {
@@ -615,11 +619,11 @@
       "source": "arkcase/project/components/overlays/overlay-layer.jsx"
     },
     "components/panel/Panel.d.ts": {
-      "sha256": "c054ebbb9af0f4f9a9dbd36af323798118e628994a649b4e791450b7f36db25e",
+      "sha256": "5a5523bb8feb5920730cb6f742b97cd9d982f548a6a941518938f1901b818040",
       "source": "arkcase/project/components/panel/Panel.d.ts"
     },
     "components/panel/Panel.jsx": {
-      "sha256": "4c5001eddc5c9acdaca4d312d0cd91dc354332d55c99743185b2e27b59ed896b",
+      "sha256": "c932927dd779d058f5ec0f1e43c027154e235cdf8b8e9b8ce892760a9ef53d94",
       "source": "arkcase/project/components/panel/Panel.jsx"
     },
     "components/panel/PanelBudget.d.ts": {
@@ -647,11 +651,11 @@
       "source": "arkcase/project/components/panel/PinCue.jsx"
     },
     "components/panel/RailTabs.d.ts": {
-      "sha256": "ca67b6628f2f6c8b44993ba0b45411716410c039c090a4fa5e41a8585bb0b4ed",
+      "sha256": "fca14fa74fe00064c3ca3e7a505213f88d59e5471e575c7d492dfa51b10b490c",
       "source": "arkcase/project/components/panel/RailTabs.d.ts"
     },
     "components/panel/RailTabs.jsx": {
-      "sha256": "658c85b758456f9c7eb1689bf3195af8641255a77e8137eb0d4ec9b6bbb6391e",
+      "sha256": "b96f2f325b4194670a8cee5e6cee187a1d9abf96a37fe97aab1b0fd823ca0739",
       "source": "arkcase/project/components/panel/RailTabs.jsx"
     },
     "components/panel/ResizeSeam.d.ts": {
@@ -739,19 +743,19 @@
       "source": "arkcase/project/components/record/RowSummary.jsx"
     },
     "components/record/SectionHeading.d.ts": {
-      "sha256": "17d5ff309545821d88a8607e605edfcee43e638eb0fc44359d6a887f269f7d09",
+      "sha256": "2d09384cef89d0b79760dbb6cd67a745b8381f86251a57944a247dc5f478b8c1",
       "source": "arkcase/project/components/record/SectionHeading.d.ts"
     },
     "components/record/SectionHeading.jsx": {
-      "sha256": "3356438dd5ae96bdd4e496747e1b5c950f401d7908dc7d23138c5b8287074ff8",
+      "sha256": "6791bcffb5b230c8c0ef338e893d71df50b4b234437a5f63418bce6b1f9aebf1",
       "source": "arkcase/project/components/record/SectionHeading.jsx"
     },
     "components/record/SelectableRow.d.ts": {
-      "sha256": "943cd2280fb5b15c185f60749f0e448f5f32147620852ce3954faa3abbfc2cbd",
+      "sha256": "77c6d8c7ae32b6ef39a70e02ca63bec0a53978e08ead607d9320f69f49c38b57",
       "source": "arkcase/project/components/record/SelectableRow.d.ts"
     },
     "components/record/SelectableRow.jsx": {
-      "sha256": "404d1d20df87f5b5d71310ebd203e2de58fd5e9d54ced1a1fa849154b3c4cdc5",
+      "sha256": "192775bc95ec2cc9d432f5e8b027ec6c50dd5aae6fe31a254962ee9cd240d437",
       "source": "arkcase/project/components/record/SelectableRow.jsx"
     },
     "components/record/StateRow.d.ts": {
@@ -763,11 +767,11 @@
       "source": "arkcase/project/components/record/StateRow.jsx"
     },
     "components/shell/AccountButton.d.ts": {
-      "sha256": "a10d3be790cb23be32c220c9f009457bb47d3efb893742d21bbb71f41646c3ca",
+      "sha256": "f4a4ed17ea631f2112a134d0c29a1e4f1d850ffea3a139754f64e8ca3c6c4089",
       "source": "arkcase/project/components/shell/AccountButton.d.ts"
     },
     "components/shell/AccountButton.jsx": {
-      "sha256": "757ad65e8369cbf307527917dd886660649c764eeeb52e3680ab5d68c3461702",
+      "sha256": "52e9d0f6125c3464fd027a542d1ca998eee8146cacf83b3d927e7a27f81c8aaa",
       "source": "arkcase/project/components/shell/AccountButton.jsx"
     },
     "components/shell/AppShell.d.ts": {
@@ -827,11 +831,11 @@
       "source": "arkcase/project/components/shell/MobileSectionBar.jsx"
     },
     "components/shell/MobileTabBar.d.ts": {
-      "sha256": "2a4574ebae2cb072580ffb072feb714a02677e7a5c68c8393573752d89a7108e",
+      "sha256": "9ee5914f52799b8392f9acb3320d5593bf0bb950b66907764eb21d5ef2b96141",
       "source": "arkcase/project/components/shell/MobileTabBar.d.ts"
     },
     "components/shell/MobileTabBar.jsx": {
-      "sha256": "868a46cdc46dc0b9604dccfda3960e61fcc0a17f9dad00b2fe0f37ceb91dbd46",
+      "sha256": "403f195cb4d8644b1d2b94caade7f8781485e8107377f1ca759c6be53096ffb8",
       "source": "arkcase/project/components/shell/MobileTabBar.jsx"
     },
     "components/shell/NavStack.d.ts": {
@@ -851,11 +855,11 @@
       "source": "arkcase/project/components/utilities/VisuallyHidden.jsx"
     },
     "components/utilities/a11y-keys.d.ts": {
-      "sha256": "39dc55b96070dd32ab2d9a8610821a0365230ed407a819e118ff945e21bcbb0d",
+      "sha256": "20bf06d39129919ffc654cecbf09e035fa026d6ac435aea726aa0b73f2886342",
       "source": "arkcase/project/components/utilities/a11y-keys.d.ts"
     },
     "components/utilities/a11y-keys.jsx": {
-      "sha256": "dbf06ef8a0afa05d9e997c762b640e10d51f4ba4e71b9666b1633f69c9387b4d",
+      "sha256": "8f64c42e4737449428f9cca2e8031c7dd5842f1d0bde9be11764263a1efaf7fd",
       "source": "arkcase/project/components/utilities/a11y-keys.jsx"
     },
     "components/utilities/announcer.d.ts": {
@@ -931,7 +935,7 @@
       "source": "arkcase/project/components/utilities/tones.jsx"
     },
     "index.ts": {
-      "sha256": "a04377c58e5c19365ea43d05b3bfc2095a920f548264becfdc5b1204fee69b15",
+      "sha256": "c2d3547d9b81c9bdfab3d755ff22821a4d31adaaa15a90ceadd5cd8e7af5a403",
       "source": null
     },
     "review-ui/access-model.js": {
@@ -959,7 +963,7 @@
       "source": "workspace/projects/arkcase-artifacts/branding-catalog.js"
     },
     "review-ui/library-ui.jsx": {
-      "sha256": "266f3606561766f47aa7554c73f720f4d22be35a1809859ac107967f15e2d12b",
+      "sha256": "03a4557fec2137aec2a4d48294f47679c3231408f97c9e3789b5d151792c815c",
       "source": "workspace/projects/arkcase-artifacts/library-ui.jsx"
     },
     "review-ui/office-ui.jsx": {
@@ -983,7 +987,7 @@
       "source": "workspace/projects/arkcase-artifacts/review-pane-ui.jsx"
     },
     "review-ui/review-ui.d.ts": {
-      "sha256": "7871e5797f8efffdaa20836582a1676bd4baa20c8c90029baa714a3492d6924b",
+      "sha256": "f85015c8e7fe2fe9079bebaaac3c4f0f707a8540b319da15dc8bb574f665a6ab",
       "source": "workspace/projects/arkcase-artifacts/review-ui.d.ts"
     },
     "review-ui/review-ui.jsx": {
@@ -999,7 +1003,7 @@
       "source": "workspace/projects/arkcase-artifacts/toolbar-ui.jsx"
     },
     "tokens/base.css": {
-      "sha256": "1078c06bdafe626e1ec65e6ed3796e7a48e35981f6a5a04d9f73494ab4e0e05a",
+      "sha256": "5676f7f2e364823a43087cdd87710574125d1840289fcaaea6a24e41bc0d18d3",
       "source": "arkcase/project/tokens/base.css"
     },
     "tokens/colors.css": {
@@ -1091,7 +1095,7 @@
       "source": "arkcase/project/tokens/fonts/sourceserif4-OFL.txt"
     },
     "tokens/icons.css": {
-      "sha256": "72b30680f9573a18d58c399040e2a1f8dc1d6586ab9a6e62a7c3a70c7a2b4bda",
+      "sha256": "50e172679e39dc895297484e325be577ee64222da17d574af96d358c65e85ebb",
       "source": "arkcase/project/tokens/icons.css"
     },
     "tokens/spacing.css": {
@@ -1153,6 +1157,7 @@
       "bi-download",
       "bi-easel2",
       "bi-envelope",
+      "bi-exclamation-lg",
       "bi-exclamation-octagon",
       "bi-exclamation-octagon-fill",
       "bi-exclamation-triangle",
@@ -1183,6 +1188,7 @@
       "bi-grid-1x2",
       "bi-grid-3x3",
       "bi-grid-3x3-gap",
+      "bi-hourglass-split",
       "bi-image",
       "bi-inbox",
       "bi-info-circle",
@@ -1218,6 +1224,7 @@
       "bi-send",
       "bi-share",
       "bi-shield-lock",
+      "bi-slash-circle",
       "bi-sliders",
       "bi-sort-alpha-down",
       "bi-square",
@@ -1235,7 +1242,15 @@
       "bi-x-circle-fill",
       "bi-x-lg"
     ],
-    "unmapped": []
+    "unmapped": [],
+    "masks": {
+      "arkcase/project/tokens/icons/masks-1.css": "4ec8eaa49df74e2ba6856abadfd6aa8e0012f25d66c54c08e1fef85ce041b3f2",
+      "arkcase/project/tokens/icons/masks-2.css": "54f417a1cca17fb2aee9580c1b215da13872c512a3ebce9e79ead38e08039ebd",
+      "arkcase/project/tokens/icons/masks-3.css": "d6042b8657a87f4cba20f982f7c32f62147ade54831e92fc11bb8b454b6a626a",
+      "arkcase/project/tokens/icons/masks-4.css": "fdb90766fc41438ce8c7f716845311ffacfa986ea4ffb2e8746a1296e454cf04",
+      "arkcase/project/tokens/icons/masks-5.css": "b589c9e558bb91b7b65f36f1d105dd3357437b6709d79c5c462a1a1fdc675f52",
+      "arkcase/project/tokens/icons/masks-6.css": "6bbe1bee1fb8832e7214a41b3258daf65e79fecfed2b08ba44ce86bb433335f0"
+    }
   },
   "repository": "https://github.com/ajmcclary/Design.git"
 }

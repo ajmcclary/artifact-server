@@ -15,7 +15,7 @@ export interface MobileTabItem {
   countTone?: 'danger' | 'neutral';
   /** Marks the item as opening a sheet (More) — adds `aria-haspopup="dialog"`. */
   opensSheet?: boolean;
-  /** Accessible name override. @default "<label>" or "<label>, <count> new" */
+  /** Accessible name override; it must contain the visible label (WCAG 2.5.3). Spoken from a visually hidden copy, with the drawn label and badge hidden from the name. @default "<label>" or "<label>, <count> new" */
   ariaLabel?: string;
 }
 

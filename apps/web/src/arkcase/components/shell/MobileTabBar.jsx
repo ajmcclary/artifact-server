@@ -2,6 +2,7 @@ import React from 'react';
 import { NavigationIcon } from '../navigation/NavigationIcon.jsx';
 import { countText } from '../navigation/nav-helpers.jsx';
 import { isModifiedClick } from '../utilities/link-click.jsx';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 
 /**
  * ArkCase MobileTabBar — the phone's primary navigation. Up to five 44px+
@@ -36,7 +37,6 @@ export function MobileTabBar({
         const name = count ? `${item.label}, ${count} new` : item.label;
         const common = {
           'aria-current': active ? 'page' : undefined,
-          'aria-label': item.ariaLabel || name,
           'data-ak-tab': item.id,
           onClick: (e) => {
             if (item.link != null && isModifiedClick(e)) return;
@@ -51,8 +51,12 @@ export function MobileTabBar({
             WebkitTapHighlightColor: 'transparent',
           },
         };
+        /* The name ("Inbox, 10 new") is a visually hidden line, not an aria-label: the badge is
+           drawn before the label, so an aria-label could not hold the drawn text in its drawn
+           order (WCAG 2.5.3). The drawn badge and label are hidden from the name. */
         const body = (
           <React.Fragment>
+            <VisuallyHidden>{item.ariaLabel || name}</VisuallyHidden>
             <span aria-hidden="true" style={{
               position: 'relative', width: 56, height: 30, display: 'grid', placeItems: 'center',
               borderRadius: 15, background: active ? 'var(--tint-primary-selected, rgba(0, 121, 168, 0.10))' : 'transparent',
@@ -70,7 +74,7 @@ export function MobileTabBar({
                 }}>{count}</span>
               )}
             </span>
-            <span style={{
+            <span aria-hidden="true" style={{
               maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               fontSize: 'var(--font-size-xs, 12px)', lineHeight: '16px', fontWeight: active ? 600 : 500,
               color: active ? 'var(--text-link-on-tint, #00688f)' : 'var(--text-secondary, #5a6268)',

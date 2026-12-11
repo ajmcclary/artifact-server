@@ -40,6 +40,32 @@ const LEDGER_TONES = {
   danger: { bg: 'var(--pill-danger-bg, #fee2e2)', fg: 'var(--pill-danger-fg, #991b1b)', bd: 'var(--border-color, #dee2e6)' },
 };
 
+/* An item's `state` is the step's standing in words; it picks the tone, the icon, the marker and
+   the marker's spoken label, so steppers stop mapping state to tone themselves. The item's own
+   tone, icon, marker, markerStyle and markerLabel always win. */
+const STATES = {
+  done: { tone: 'success', icon: 'bi-check2', label: 'done' },
+  active: { tone: 'primary', icon: 'bi-arrow-right', label: 'in progress' },
+  overdue: { tone: 'danger', icon: 'bi-exclamation-lg', label: 'overdue' },
+  warning: { tone: 'warning', icon: 'bi-exclamation-triangle', label: 'needs attention' },
+  blocked: { tone: 'danger', icon: 'bi-slash-circle', label: 'blocked' },
+  pending: { tone: 'neutral', icon: 'bi-hourglass-split', label: 'pending' },
+  idle: { tone: 'neutral', icon: null, markerStyle: 'dashed', label: 'not started' },
+};
+
+function withState(item) {
+  const s = item && item.state ? STATES[item.state] : null;
+  if (!s) return item;
+  return {
+    ...item,
+    tone: item.tone != null ? item.tone : s.tone,
+    marker: item.marker != null ? item.marker : 'icon',
+    icon: item.icon != null ? item.icon : s.icon || undefined,
+    markerStyle: item.markerStyle != null ? item.markerStyle : s.markerStyle,
+    markerLabel: item.markerLabel != null ? item.markerLabel : s.label,
+  };
+}
+
 function TimelineLedgerMarker({ item, index }) {
   const t = LEDGER_TONES[item.tone] || LEDGER_TONES.primary;
   return (
@@ -255,8 +281,13 @@ function TimelineCompactLedger({ items, label, List, markerStyle, titleWidth, st
  * decorative). `density="compact"` on the ledger is the pipeline as one line per step: the
  * round state marker, the number and name, what happened, an `aside` and a chevron, the whole
  * row a button (natively `disabled` for a step not reached, washed for `attention`).
+ *
+ * An item's `state` (done · active · overdue · warning · blocked · pending · idle) supplies its
+ * tone, icon marker and spoken marker label; explicit `tone`, `icon`, `marker`, `markerStyle`
+ * and `markerLabel` override each part.
  */
 export function Timeline({ items = [], connected = true, onSelect, as = 'ol', label, variant = 'rail', markerStyle = 'ring', density = 'default', titleWidth = 128, stackBelow = 600, style, ...rest }) {
+  if (items.some((it) => it && it.state)) items = items.map(withState);
   const List = as === 'ul' ? 'ul' : 'ol';
   const last = items.length - 1;
   const ledger = variant === 'ledger';

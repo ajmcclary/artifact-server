@@ -124,3 +124,16 @@ small { font-size: 0.875em; }
 [data-ac-profile="mobile"] [data-ac-pin] {
   display: none !important;
 }
+
+/* WCAG 2.5.8 (and 2.5.5's 44px) — touch targets. On a coarse pointer, in the phone and tablet
+   display profiles (DisplayProfile's data-ac-profile; the public portals' data-pt-profile), every
+   button, select, textarea and text-like input is at least 44px tall. Written once here for the
+   rule the product pages each pasted: tabs keep their own strip height (Tabs sizes them), and
+   checkboxes, radios and range sliders keep theirs (their label row is the target). An inline
+   height on a component still wins; a surface without a profile attribute is not covered. */
+@media (pointer: coarse) {
+  :is([data-ac-profile="mobile"], [data-ac-profile="tablet"], [data-pt-profile="mobile"], [data-pt-profile="tablet"])
+    :is(button:not([role="tab"]), select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) {
+    min-height: 44px;
+  }
+}

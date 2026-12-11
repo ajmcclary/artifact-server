@@ -52,18 +52,21 @@ export function createLibraryUI(React, DS) {
     const Element = href ? 'a' : 'button';
     const activate = (event) => { if (href && isModifiedClick(event)) return; event.preventDefault(); onOpen(libraryId(item)); };
     const common = { ...(href ? { href } : { type: 'button' }), onClick: activate, 'data-gallery-path': libraryId(item),
-      'aria-label': `Open ${item.title} · ${kind.singular}${origin ? ` · ${origin}` : ''}`,
       onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) };
+    /* The tile is named by a visually hidden line that leads with its title (WCAG 2.5.3); the
+       drawn card — thumbnail, description, kind, context and date — is hidden from the name. */
+    const name = <span style={visuallyHiddenStyle}>{`Open ${item.title} · ${kind.singular}${origin ? ` · ${origin}` : ''}`}</span>;
     const reset = { font: 'inherit', color: 'inherit', textAlign: 'left', textDecoration: 'none', cursor: 'pointer', boxSizing: 'border-box', minWidth: 0 };
     const kindLine = <span><i className={`bi ${kind.icon}`} aria-hidden="true" style={{ marginRight: 6 }} />{kind.singular}</span>;
     if (list) {
-      const column = (width, style, children) => !phone && <span style={{ flex: 'none', width, fontSize: 'var(--font-size-dense, 13px)', ...style }}>{children}</span>;
+      const column = (width, style, children) => !phone && <span aria-hidden="true" style={{ flex: 'none', width, fontSize: 'var(--font-size-dense, 13px)', ...style }}>{children}</span>;
       return <Element {...common} style={{ ...reset, display: 'flex', alignItems: 'center', gap: 16, width: '100%', padding: '8px 14px', border: 0,
         borderTop: first ? 0 : '1px solid var(--list-divider, #E9ECEF)',
         background: hover ? 'var(--tint-primary-hover, rgba(0,121,168,.05))' : zebra ? 'var(--surface-secondary, #F8F9FA)' : 'var(--surface-card, #fff)' }}>
-        <span style={{ flex: 'none', position: 'relative', display: 'block', width: 96, height: 60, overflow: 'hidden',
+        {name}
+        <span aria-hidden="true" style={{ flex: 'none', position: 'relative', display: 'block', width: 96, height: 60, overflow: 'hidden',
           border: '1px solid var(--border-color, #DEE2E6)', borderRadius: 'var(--radius-sm, 4px)' }}><GalleryThumbnail item={item} compact /></span>
-        <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span aria-hidden="true" style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={strong}>{item.title}</span>
           {item.description && <span style={{ ...secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.description}</span>}
           {phone && <span style={secondary}>{[kind.singular, context].filter(Boolean).join(' · ')}</span>}
@@ -71,16 +74,17 @@ export function createLibraryUI(React, DS) {
         {column(150, { color: 'var(--text-secondary, #5A6268)' }, kindLine)}
         {column(96, data, `${item.viewport.width} × ${item.viewport.height}`)}
         {column(200, { color: 'var(--text-secondary, #5A6268)', overflowWrap: 'anywhere' }, context)}
-        <span style={{ flex: 'none', width: phone ? 'auto' : 170, textAlign: 'right', fontSize: 'var(--font-size-dense, 13px)', ...data }}>{dateText}</span>
+        <span aria-hidden="true" style={{ flex: 'none', width: phone ? 'auto' : 170, textAlign: 'right', fontSize: 'var(--font-size-dense, 13px)', ...data }}>{dateText}</span>
       </Element>;
     }
     return <Element {...common} style={{ ...reset, display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: 0, overflow: 'hidden',
       background: 'var(--surface-card, #fff)', borderRadius: 'var(--radius-md, 5px)',
       border: `1px solid ${hover ? 'var(--border-color-strong, #ced4da)' : 'var(--border-color, #DEE2E6)'}`,
       boxShadow: hover ? 'var(--shadow-sm, 0 1px 2px rgba(0,0,0,.08))' : 'none' }}>
-      <span style={{ position: 'relative', display: 'block', aspectRatio: '16 / 10', overflow: 'hidden', borderBottom: '1px solid var(--border-color, #DEE2E6)',
+      {name}
+      <span aria-hidden="true" style={{ position: 'relative', display: 'block', aspectRatio: '16 / 10', overflow: 'hidden', borderBottom: '1px solid var(--border-color, #DEE2E6)',
         background: 'var(--surface-tertiary, #E9ECEF)' }}><GalleryThumbnail item={item} /></span>
-      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px 12px' }}>
+      <span aria-hidden="true" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px 12px' }}>
         <span style={{ ...strong, fontSize: 'var(--font-size-sm, 14px)' }}>{item.title}</span>
         {item.description && <span style={{ ...secondary, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.description}</span>}
         <span style={{ ...secondary, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px' }}>

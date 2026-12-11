@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tooltip } from '../feedback/Tooltip.jsx';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 import { rovingKeyDown } from '../utilities/a11y-keys.jsx';
 
 /**
@@ -46,7 +47,6 @@ function RailTab({ item, pressed, divider, labels, placement, onSelect, reduce }
         type="button"
         data-rail-tab={item.id}
         aria-pressed={pressed}
-        aria-label={name}
         onClick={() => onSelect && onSelect(item.id)}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
@@ -62,6 +62,10 @@ function RailTab({ item, pressed, divider, labels, placement, onSelect, reduce }
           transition: reduce ? 'none' : 'background-color .15s ease, color .15s ease',
         }}
       >
+        {/* The name ("Comments — 3") is a visually hidden line, not an aria-label: the count is
+            drawn before the label, so an aria-label could not hold the drawn text in its drawn
+            order (WCAG 2.5.3). The drawn count and label are already hidden from the name. */}
+        <VisuallyHidden>{name}</VisuallyHidden>
         {item.icon && <i aria-hidden="true" className={'bi ' + item.icon} style={{ flex: 'none', width: 'var(--icon-lg, 20px)', height: 'var(--icon-lg, 20px)', fontSize: 'var(--icon-lg, 20px)', lineHeight: 1 }} />}
         {hasCount && (
           <span aria-hidden="true" style={{

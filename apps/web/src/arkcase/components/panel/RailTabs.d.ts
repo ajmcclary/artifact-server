@@ -11,7 +11,7 @@ export interface RailTabItem {
   count?: React.ReactNode;
   /** `primary` for a count that asks for action, `neutral` for an inventory. @default "neutral" */
   countTone?: 'primary' | 'neutral';
-  /** Accessible name when the default `label — count` does not read well — "Comments, 3 unresolved". */
+  /** Accessible name when the default `label — count` does not read well — "Comments, 3 unresolved". It must contain the label and the count as drawn (WCAG 2.5.3); it is spoken from a visually hidden copy. */
   ariaLabel?: string;
 }
 

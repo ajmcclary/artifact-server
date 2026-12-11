@@ -17,6 +17,8 @@ export interface TimelineItem {
   /** Marker ink, drawn from text-safe tokens. Colour is never the only signal; say the state in the title or tag.
    *  @default 'primary' */
   tone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  /** The step's standing. Supplies the tone, an icon marker and the spoken `markerLabel`: done → success `bi-check2` "done"; active → primary `bi-arrow-right` "in progress"; overdue → danger `bi-exclamation-lg` "overdue"; warning → warning `bi-exclamation-triangle` "needs attention"; blocked → danger `bi-slash-circle` "blocked"; pending → neutral `bi-hourglass-split` "pending"; idle → neutral, an empty dashed disc, "not started". An explicit `tone`, `icon`, `marker`, `markerStyle` or `markerLabel` overrides that part. */
+  state?: 'done' | 'active' | 'overdue' | 'warning' | 'blocked' | 'pending' | 'idle';
   /** Event or step title in the body face. */
   title: React.ReactNode;
   /** Secondary line in the data face: a time, date, build number or duration. */

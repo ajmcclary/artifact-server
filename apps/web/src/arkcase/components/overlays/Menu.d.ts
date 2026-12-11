@@ -20,9 +20,9 @@ export interface MenuItem {
   shortcut?: string[];
   /** Spoken equivalent of `shortcut`, e.g. "Option S". */
   shortcutLabel?: string;
-  /** Second, smaller secondary line under the label. */
+  /** Second, smaller secondary line under the label. Part of a plain item's accessible name; a checkable item's description. */
   description?: React.ReactNode;
-  /** Right-aligned data-font count or value, e.g. a filter's match count. */
+  /** Right-aligned data-font count or value, e.g. a filter's match count. Part of a plain item's accessible name; a checkable item's description. */
   meta?: React.ReactNode;
   /** Replaces the icon slot, e.g. a ColorSwatch. */
   leading?: React.ReactNode;

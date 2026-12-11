@@ -1,6 +1,7 @@
 import React from 'react';
 import { Avatar } from '../data-display/Avatar.jsx';
 import { Tooltip } from '../feedback/Tooltip.jsx';
+import { VisuallyHidden } from '../utilities/VisuallyHidden.jsx';
 
 /**
  * ArkCase AccountButton — the signed-in person at the foot of the navigation
@@ -21,6 +22,10 @@ export function AccountButton({
 }) {
   const [hover, setHover] = React.useState(false);
   const accessibleName = label || ('Account menu: ' + [name, role].filter(Boolean).join(', '));
+  /* The name is a visually hidden line, not an aria-label (WCAG 2.5.3, Label in Name): the
+     avatar's initials are drawn text, so an aria-label would have to hold them too. The name
+     holds the drawn name and role; the avatar, name and role as drawn are hidden from it. */
+  const spoken = <VisuallyHidden>{accessibleName}</VisuallyHidden>;
   if (placement === 'bar') {
     return (
       <button
@@ -28,7 +33,6 @@ export function AccountButton({
         onClick={onClick}
         aria-haspopup={hasPopup || undefined}
         aria-expanded={expanded == null ? undefined : !!expanded}
-        aria-label={accessibleName}
         data-account-button={compact ? 'bar-compact' : 'bar'}
         data-icon-tone="current"
         onMouseEnter={() => setHover(true)}
@@ -47,11 +51,12 @@ export function AccountButton({
         }}
         {...rest}
       >
+        {spoken}
         <span aria-hidden="true" style={{ display: 'inline-flex', flex: 'none' }}>
           <Avatar name={name} initials={initials} src={src} size={34} />
         </span>
         {!compact && (
-          <span style={{ minWidth: 0, lineHeight: 1.2 }}>
+          <span aria-hidden="true" style={{ minWidth: 0, lineHeight: 1.2 }}>
             <span style={{ display: 'block', fontSize: 13, color: 'var(--text-on-navy, #ffffff)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
             {role != null && role !== '' && (
               <span style={{ display: 'block', fontSize: 11, color: 'var(--text-on-navy-secondary, rgba(255,255,255,.72))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{role}</span>
@@ -68,7 +73,6 @@ export function AccountButton({
       onClick={onClick}
       aria-haspopup={hasPopup || undefined}
       aria-expanded={expanded == null ? undefined : !!expanded}
-      aria-label={accessibleName}
       data-account-button={rail ? 'rail' : 'expanded'}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -84,11 +88,12 @@ export function AccountButton({
       }}
       {...rest}
     >
+      {spoken}
       <span aria-hidden="true" style={{ display: 'inline-flex', flex: 'none' }}>
         <Avatar name={name} initials={initials} src={src} size={28} />
       </span>
       {!rail && (
-        <span style={{ flex: '1 1 auto', minWidth: 0 }}>
+        <span aria-hidden="true" style={{ flex: '1 1 auto', minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
           {role != null && role !== '' && (
             <span style={{ display: 'block', fontSize: 11, color: 'var(--ac-nav-secondary, var(--text-secondary, #5a6268))', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{role}</span>

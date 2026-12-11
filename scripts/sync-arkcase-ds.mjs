@@ -4,7 +4,7 @@
 // exactly what that sync produced, without needing the checkout.
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {homedir} from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -61,6 +61,7 @@ const sourceRecordSchema = z.object({
   }).strict()),
   generator: z.literal(GENERATOR),
   icons: z.object({
+    masks: z.record(z.string(), z.string().regex(/^[0-9a-f]{64}$/u)).optional(),
     kept: z.array(z.string()),
     unmapped: z.array(z.string()),
   }).strict(),
@@ -222,7 +223,45 @@ function iconClasses(text) {
   return new Set(text.match(ICON_CLASS) ?? []);
 }
 
+/** Only the local, numbered mask files emitted by Design are valid imports. */
+function inlineIconMasks(css, root, inputs) {
+  const declarations = [];
+  const header = css.replace(/^@import url\("\.\/(icons\/masks-[1-9][0-9]*\.css)"\);$/gmu, (_, relative) => {
+    const file = path.join(root, relative);
+    if (!lstatSync(path.dirname(file)).isDirectory() || !lstatSync(file).isFile()) {
+      fail(`Invalid mask file: ${relative}`);
+    }
+    const source = readFileSync(file, "utf8");
+    const chunk = parseIconSheet(source);
+    if (chunk.rules.length > 0 || chunk.variables.length === 0 || chunk.header.replace(/\/\*[\s\S]*?\*\//gu, "").trim() !== "") {
+      fail(`Expected only mask declarations in ${relative}.`);
+    }
+    inputs[`${TOKENS_ROOT}/${relative}`] = sha256(source);
+    declarations.push(...chunk.variables.map((variable) => variable.line));
+    return "";
+  });
+  if (declarations.length === 0) return header;
+  return header.replace(":root {", () => `:root {\n${declarations.join("\n")}`);
+}
+
+function checkIconVariables(sheet) {
+  const defined = new Set();
+  for (const {name} of sheet.variables) {
+    if (defined.has(name)) fail(`Duplicate icon variable: ${name}`);
+    defined.add(name);
+  }
+  for (const {block} of sheet.rules) {
+    for (const [, name] of block.matchAll(/(--ark-icon-[a-z0-9-]+)\s*:/gu)) defined.add(name);
+  }
+  for (const {block} of sheet.rules) {
+    for (const [, name] of block.matchAll(ICON_VARIABLE_USE)) {
+      if (name.startsWith("--ark-icon-") && !defined.has(name)) fail(`Missing icon variable: ${name}`);
+    }
+  }
+}
+
 function parseIconSheet(css) {
+  if (/@import/iu.test(css)) fail("Unresolved or unsupported import in icon sheet.");
   const rootStart = css.indexOf(":root {");
   const rootEnd = css.indexOf("\n}", rootStart);
   if (rootStart < 0 || rootEnd < 0) fail("icons.css has no :root block.");
@@ -248,7 +287,9 @@ function parseIconSheet(css) {
 
 function definedIconClasses(css) {
   const defined = new Set();
-  for (const rule of parseIconSheet(css).rules) {
+  const sheet = parseIconSheet(css);
+  checkIconVariables(sheet);
+  for (const rule of sheet.rules) {
     for (const selector of rule.selectors) {
       for (const name of iconClasses(selector)) defined.add(name);
     }
@@ -362,7 +403,8 @@ function readme(source) {
     "(`apps/web/src/arkcase-style.ts`), which adopts constructable stylesheets that",
     "the application's `style-src 'self'` policy allows. It prunes",
     "`tokens/icons.css` to the `bi-*` classes that application and vendored source",
-    "reference: use a new icon class, then re-run the sync.",
+    "reference: use a new icon class, then re-run the sync. Numbered mask chunks",
+    "are flattened and pruned before output. Their source hashes are in SOURCE.json.",
     "",
   ].join("\n");
 }
@@ -442,7 +484,8 @@ function generate(repository, source, entries, entriesSha256) {
     .flatMap(([file, content]) => styleProblems(file, content.toString()));
   if (problems.length > 0) fail(problems.join("\n"));
 
-  const fullIconSheet = files.get("tokens/icons.css");
+  const masks = {};
+  const fullIconSheet = inlineIconMasks(files.get("tokens/icons.css"), tokensRoot, masks);
   const defined = definedIconClasses(fullIconSheet);
   const application = applicationIconClasses(repository);
   const unknownInApplication = [...application].filter((name) => !defined.has(name)).toSorted(byText);
@@ -453,10 +496,13 @@ function generate(repository, source, entries, entriesSha256) {
   const referenced = new Set([...application, ...vendored]);
   const pruned = pruneIconSheet(fullIconSheet, referenced);
   files.set("tokens/icons.css", pruned.text);
+  definedIconClasses(pruned.text);
   const unmapped = [...vendored].filter((name) => !defined.has(name)).toSorted(byText);
 
   add("index.ts", barrel(files, source), null);
   add("README.md", readme(source), null);
+  const icons = {kept: pruned.kept, unmapped};
+  if (Object.keys(masks).length > 0) icons.masks = masks;
   const record = {
     commit: source.commit,
     entriesSha256,
@@ -465,7 +511,7 @@ function generate(repository, source, entries, entriesSha256) {
       {sha256: sha256(files.get(file)), source: origins.get(file)},
     ])),
     generator: GENERATOR,
-    icons: {kept: pruned.kept, unmapped},
+    icons,
     repository: source.repository,
   };
   files.set("SOURCE.json", `${JSON.stringify(record, null, 2)}\n`);

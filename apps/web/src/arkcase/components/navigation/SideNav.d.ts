@@ -72,8 +72,8 @@ export interface SideNavProps {
   pinLabelVisible?: boolean;
   /**
    * Suffix for the active item's rail tooltip, joined with " · " — "Current" gives
-   * "Review queue · Current". The item's accessible name stays its label; `aria-current`
-   * already announces the state. Omitted, the tooltip is the label alone. @default undefined
+   * "Review queue · Current". The item's accessible name stays its label (with the count the
+   * rail draws: "Board Hearings, 3"); `aria-current` already announces the state. Omitted, the tooltip is the label alone. @default undefined
    */
   currentLabel?: string;
   /** Replaces the title row. */
@@ -94,6 +94,8 @@ export interface SideNavProps {
   maxWidth?: number;
   /** Receives "Menu pinned." / "Menu unpinned." and the seam's width announcements — the host's live region speaks them. */
   onAnnounce?: (text: string) => void;
+  /** One tab stop per item list: the current item (`aria-current`), else the first, holds `tabIndex` 0 and the rest -1, so Tab passes the list in one step and the arrow keys, Home and End move within it. Off, every item stays a tab stop (the arrow keys still move). @default false */
+  rovingFocus?: boolean;
   /** Style overrides for the SideNav root. */
   style?: React.CSSProperties;
 }

@@ -68,6 +68,11 @@ export function CopyButton({
     });
   };
   const tip = isCopied ? (copiedLabel || (label ? label + ' copied' : 'Copied')) : (label || rest['aria-label'] || 'Copy');
+  /* A labelled copy's `aria-label` must hold the words it shows (WCAG 2.5.3): "Copy Link,
+     Agency preview" under "Copy Link". While the button shows `copiedLabel` in their place, the
+     shown words name it, so the name never contradicts what is drawn. */
+  const labelledRest = { ...rest };
+  if (isCopied && copiedLabel) delete labelledRest['aria-label'];
   const btn = React.Children.count(children) > 0
     ? (
       <Button
@@ -79,7 +84,7 @@ export function CopyButton({
         onClick={click}
         aria-label={label ? undefined : tip}
         style={style}
-        {...rest}
+        {...labelledRest}
       >
         {shown || children}
       </Button>
