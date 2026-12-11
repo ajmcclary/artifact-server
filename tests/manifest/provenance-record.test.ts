@@ -136,7 +136,7 @@ describe("source provenance validation", () => {
     expectInvalid(readProvenanceRecord(value, entries), fragment);
   });
 
-  test("DSN-010-B: a large design-system package verifies through the last declared output", () => {
+  test("a large design-system package verifies through the last declared output", () => {
     const inputs = Array.from({length: 8_192}, (_, index) => ({path: `f${index}.js`, sha256: digest("a")}));
     const outputs = inputs.map((input) => ({...input, sources: [{path: input.path}]}));
     const manifest = inputs.map((input) => entry(input.path, input.sha256));
@@ -149,7 +149,7 @@ describe("source provenance validation", () => {
     });
   });
 
-  test("DSN-010-F: input and output limits are enforced independently of record bytes", () => {
+  test("input and output limits are enforced independently of record bytes", () => {
     expect.hasAssertions();
     const inputs = Array.from({length: 8_193}, (_, index) => ({path: `f${index}.js`, sha256: digest("a")}));
     const outputs = inputs.map((input) => ({...input, sources: []}));
