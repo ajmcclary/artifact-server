@@ -136,9 +136,24 @@ describe("source provenance validation", () => {
     expectInvalid(readProvenanceRecord(value, entries), fragment);
   });
 
-  test("rejects more than 5,000 outputs", () => {
+  test("DSN-010-B: a large design-system package verifies through the last declared output", () => {
+    const inputs = Array.from({length: 8_192}, (_, index) => ({path: `f${index}.js`, sha256: digest("a")}));
+    const outputs = inputs.map((input) => ({...input, sources: [{path: input.path}]}));
+    const manifest = inputs.map((input) => entry(input.path, input.sha256));
+    const document = text(record({inputs, outputs}));
+    expect(readProvenanceRecord(document, manifest)).toMatchObject({
+      status: "verified", coverage: {declaredOutputs: 8_192, manifestFiles: 8_192},
+    });
+    expect(readProvenanceRecord(document, manifest.slice(0, -1))).toMatchObject({
+      status: "mismatch", mismatches: [{path: "f8191.js", reason: "missing"}],
+    });
+  });
+
+  test("DSN-010-F: input and output limits are enforced independently of record bytes", () => {
     expect.hasAssertions();
-    const outputs = Array.from({length: 5_001}, (_, index) => ({path: `f${index}.js`, sha256: digest("a"), sources: []}));
+    const inputs = Array.from({length: 8_193}, (_, index) => ({path: `f${index}.js`, sha256: digest("a")}));
+    const outputs = inputs.map((input) => ({...input, sources: []}));
+    expectInvalid(readProvenanceRecord(text(record({inputs})), entries), /inputs/u);
     expectInvalid(readProvenanceRecord(text(record({outputs})), entries), /outputs/u);
   });
 });

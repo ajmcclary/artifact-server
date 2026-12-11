@@ -12,6 +12,8 @@ export const provenanceRecordPath = "artifactserver.provenance.json";
 export const provenanceRecordFormat = "artifact-server.source-provenance";
 export const provenanceRecordVersions = [1] as const;
 export const maximumProvenanceRecordBytes = 4_194_304;
+// Permit complete design-system inventories while retaining the independent 4 MiB read limit.
+const maximumProvenanceFiles = 8_192;
 const maximumDiagnosticCharacters = 2_000;
 const maximumReportedMismatches = 100;
 
@@ -57,12 +59,12 @@ export const provenanceRecordSchema = Schema.Struct({
   }),
   format: Schema.Literal(provenanceRecordFormat),
   inputs: Schema.Array(Schema.Struct({path: pathSchema, sha256: sha256Schema}))
-    .check(Schema.isMaxLength(5_000)),
+    .check(Schema.isMaxLength(maximumProvenanceFiles)),
   outputs: Schema.Array(Schema.Struct({
     path: pathSchema,
     sha256: sha256Schema,
     sources: Schema.Array(sourceLocationSchema).check(Schema.isMaxLength(64)),
-  })).check(Schema.isMinLength(1), Schema.isMaxLength(5_000)),
+  })).check(Schema.isMinLength(1), Schema.isMaxLength(maximumProvenanceFiles)),
   source: Schema.Struct({
     commit: commitSchema,
     descriptorId: plainText(128),

@@ -133,7 +133,7 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 5000
+      "maxItems": 8192
     },
     "outputs": {
       "type": "array",
@@ -188,7 +188,7 @@
         "additionalProperties": false
       },
       "minItems": 1,
-      "maxItems": 5000
+      "maxItems": 8192
     },
     "source": {
       "type": "object",

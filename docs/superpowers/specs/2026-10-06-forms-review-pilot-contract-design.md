@@ -290,7 +290,7 @@ Design publishes `artifactserver.provenance.json` at the publication root, gener
 
 Validation is strict, with bounded sizes:
 
-- at most 5,000 inputs and 5,000 outputs
+- at most 8,192 inputs and 8,192 outputs within the unchanged 4 MiB limit (amended 2026-12-11 for complete design-system records)
 - paths: relative, no `..`, at most 1,024 characters
 - commits: 40 hex characters; digests: 64 hex characters
 - the repository: an `https` URL with no credentials or query
