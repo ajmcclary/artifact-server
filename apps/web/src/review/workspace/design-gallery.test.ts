@@ -82,7 +82,7 @@ describe("design gallery preview index", () => {
     expect(parsed.status === "ready" && parsed.items.map((candidate) => candidate.related)).toEqual([[guide], []]);
     expect(parsePreviewIndex(index({version: 1, items: [{...item(), ...related([guide])}]}), entries).status).toBe("invalid");
     expect(parsePreviewIndex(index({version: 2}), entries).status).toBe("invalid");
-    expect(parsePreviewIndex(index({version: 3}), entries)).toMatchObject({reason: expect.stringMatching(/version 3/u)});
+    expect(parsePreviewIndex(index({version: 4}), entries)).toMatchObject({reason: expect.stringMatching(/version 4/u)});
   });
 
   it("DSN-004-F: malformed, unsupported, duplicate and escaping indexes fail closed; bad thumbnails become placeholders", () => {

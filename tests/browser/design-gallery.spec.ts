@@ -258,7 +258,7 @@ test("DSN-004: older catalog publications keep their catalog, later versions gai
     await expect(interactiveFrame(page).getByRole("heading", {name: "Legacy system"})).toBeVisible();
 
     const hostile = [
-      [JSON.stringify({format: "artifact-server.preview-index", version: 3}), /Preview index version 3 is not supported/u],
+      [JSON.stringify({format: "artifact-server.preview-index", version: 4}), /Preview index version 4 is not supported/u],
       ["{not json", /not valid JSON/u],
       [JSON.stringify({
         format: "artifact-server.preview-index", version: 1, origin: "producer", title: "Escape", description: "", cover: null,
