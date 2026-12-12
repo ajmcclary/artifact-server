@@ -21,7 +21,8 @@ import {probeGcsSealedPromotion} from
 import {startGcsRewriteFaultProxy} from "../support/gcs-rewrite-fault-proxy.js";
 import {startGcsSealRaceProxy} from "../support/gcs-seal-race-proxy.js";
 
-const bucketName = "artifact-server-integration";
+// The adapter suite starts concurrently against this emulator. Each suite owns its bucket.
+const bucketName = "artifact-server-promotion-integration";
 const projectId = "artifact-server-integration";
 const endpoint = requiredEnvironment("ARTIFACT_SERVER_TEST_GCS_ENDPOINT");
 const storage = new Storage({apiEndpoint: endpoint, projectId});
