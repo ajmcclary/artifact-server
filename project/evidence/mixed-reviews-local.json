@@ -1,0 +1,120 @@
+{
+  "target": "local",
+  "revision": "66383f2095f630246f78c984cd6738c6d3480b38",
+  "description": "Selected assertions from local Vitest and Playwright reports. Each input suite passed in full.",
+  "suites": [
+    {
+      "report": "local-foundation.json",
+      "sha256": "09b197c97e6e1da6fad35a2558937ce75a3ad1e5ff95ab2672d12da71d52e95d",
+      "passed": 1020,
+      "startTime": 1797117443544
+    },
+    {
+      "report": "browser.json",
+      "sha256": "f09bfc157f92c28d409411af56e2e5ef6df3fbfd060d5581695e47e788ea728b",
+      "passed": 210,
+      "startTime": 1797117819334
+    },
+    {
+      "report": "web-report.json",
+      "sha256": "ddb3fa798f654e7366b5e50ecd95de0e8250fc172422163c4b8b21eba9483f96",
+      "passed": 221,
+      "startTime": 1797118553193
+    }
+  ],
+  "testResults": [
+    {
+      "name": "prepare-office.test.ts",
+      "assertionResults": [
+        {
+          "title": "DSN-015-B: local Office preparation preserves the original and produces a valid review edition",
+          "status": "passed",
+          "duration": 226.104125
+        },
+        {
+          "title": "DSN-015-F: an unsafe member, expansion, active content or external reference aborts the whole batch",
+          "status": "passed",
+          "duration": 585.4367500000001
+        }
+      ]
+    },
+    {
+      "name": "design-preview-index.test.ts",
+      "assertionResults": [
+        {
+          "title": "DSN-013-B: all nine kinds round-trip through both readers while the entry stays pinned",
+          "status": "passed",
+          "duration": 19.344416000000138
+        },
+        {
+          "title": "DSN-013-F: reject duplicate IDs, undeclared fields, missing files and invalid layout pins before upload",
+          "status": "passed",
+          "duration": 52.35849999999982
+        }
+      ]
+    },
+    {
+      "name": "review-sets.test.ts",
+      "assertionResults": [
+        {
+          "title": "DSN-017-B: publishing freezes exact pins, retries replay once and later edits keep history",
+          "status": "passed",
+          "duration": 167.08829100000003
+        },
+        {
+          "title": "DSN-017-F: races, foreign paths, editor escalation and revoked access cannot expose set contents",
+          "status": "passed",
+          "duration": 97.20799999999997
+        }
+      ]
+    },
+    {
+      "name": "dsn-014-layout.spec.ts",
+      "assertionResults": [
+        {
+          "title": "DSN-014-B: pages open a pinned file and restore the placement, without launching a frame per board",
+          "status": "passed",
+          "duration": 1247
+        },
+        {
+          "title": "DSN-014-F: a file outside the exact gallery suppresses the entire layout, leaving gallery navigation usable",
+          "status": "passed",
+          "duration": 921
+        }
+      ]
+    },
+    {
+      "name": "dsn-016-library.spec.ts",
+      "assertionResults": [
+        {
+          "title": "DSN-016-B: nine kinds, scoped counts, saved views, typed originals and exact previous versions",
+          "status": "passed",
+          "duration": 1591
+        },
+        {
+          "title": "DSN-016-F: empty results recover all nine items without counting a reusable document twice",
+          "status": "passed",
+          "duration": 967
+        }
+      ]
+    },
+    {
+      "name": "scenario-office.test.ts",
+      "assertionResults": [
+        {
+          "title": "DSN-018-B: stored Office anchors restore exact sheet ranges, slide objects and document pages",
+          "status": "passed",
+          "duration": 4.345290999999861
+        },
+        {
+          "title": "DSN-018-F: missing, ambiguous and cross-part Office locations are unavailable",
+          "status": "passed",
+          "duration": 0.5865000000001146
+        }
+      ]
+    }
+  ],
+  "success": true,
+  "numPassedTests": 12,
+  "numFailedTests": 0
+}

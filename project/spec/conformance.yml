@@ -1743,10 +1743,15 @@ requirements:
       behavior: {id: DSN-013-B, description: "Round trip all nine kinds and typed links through preparation and both readers."}
       failure: {id: DSN-013-F, description: "Reject duplicate IDs, undeclared fields, invalid versions and missing files."}
     deployments: *all
-    status: implementing
-    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    status: behavior_verified
+    proof_gap: Normal and failure cases passed locally. Hosted and cross-provider qualification remain open.
     depends_on: [DSN-003]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSN-013-B, DSN-013-F]
+        result: pass
+        run: project/evidence/mixed-reviews-local.json
+        recorded_at: "2026-12-12T23:36:14.220Z"
 
   - id: DSN-014
     kind: behavior
@@ -1757,10 +1762,15 @@ requirements:
       behavior: {id: DSN-014-B, description: "Import and open a placed preview by path on its page."}
       failure: {id: DSN-014-F, description: "Discard malformed layouts and references outside the gallery."}
     deployments: *all
-    status: implementing
-    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    status: behavior_verified
+    proof_gap: Normal and failure cases passed locally. Hosted and cross-provider qualification remain open.
     depends_on: [DSN-003]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSN-014-B, DSN-014-F]
+        result: pass
+        run: project/evidence/mixed-reviews-local.json
+        recorded_at: "2026-12-12T23:36:14.220Z"
 
   - id: DSN-015
     kind: behavior
@@ -1771,10 +1781,15 @@ requirements:
       behavior: {id: DSN-015-B, description: "Create local Office editions and record hashes."}
       failure: {id: DSN-015-F, description: "Refuse unsafe Office packages without publishing or executing their contents."}
     deployments: *all
-    status: implementing
-    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    status: behavior_verified
+    proof_gap: Normal and failure cases passed locally. Hosted and cross-provider qualification remain open.
     depends_on: [DSN-003]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSN-015-B, DSN-015-F]
+        result: pass
+        run: project/evidence/mixed-reviews-local.json
+        recorded_at: "2026-12-12T23:36:14.220Z"
 
   - id: DSN-016
     kind: behavior
@@ -1785,10 +1800,15 @@ requirements:
       behavior: {id: DSN-016-B, description: "Restore saved filters and derive counts from matches."}
       failure: {id: DSN-016-F, description: "Handle empty searches and reusable items without double counting."}
     deployments: *all
-    status: implementing
-    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    status: behavior_verified
+    proof_gap: Normal and failure cases passed locally. Hosted and cross-provider qualification remain open.
     depends_on: [DSN-003]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSN-016-B, DSN-016-F]
+        result: pass
+        run: project/evidence/mixed-reviews-local.json
+        recorded_at: "2026-12-12T23:36:14.220Z"
 
   - id: DSN-017
     kind: behavior
@@ -1799,10 +1819,15 @@ requirements:
       behavior: {id: DSN-017-B, description: "Edit and freeze a set then retrieve its pinned history."}
       failure: {id: DSN-017-F, description: "Reject stale writes, unknown pins and access after source permission loss."}
     deployments: *all
-    status: implementing
-    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    status: behavior_verified
+    proof_gap: Normal and failure cases passed locally. Hosted and cross-provider qualification remain open.
     depends_on: [DSN-003]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSN-017-B, DSN-017-F]
+        result: pass
+        run: project/evidence/mixed-reviews-local.json
+        recorded_at: "2026-12-12T23:36:14.220Z"
 
   - id: DSN-018
     kind: behavior
@@ -1813,10 +1838,15 @@ requirements:
       behavior: {id: DSN-018-B, description: "Identify a sheet range, slide object or document page in the selected edition."}
       failure: {id: DSN-018-F, description: "Report missing or ambiguous locations without silently substituting another part."}
     deployments: *all
-    status: implementing
-    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    status: behavior_verified
+    proof_gap: Normal and failure cases passed locally. Hosted and cross-provider qualification remain open.
     depends_on: [DSN-003]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [DSN-018-B, DSN-018-F]
+        result: pass
+        run: project/evidence/mixed-reviews-local.json
+        recorded_at: "2026-12-12T23:36:14.220Z"
 
   - id: AUD-001
     kind: security
