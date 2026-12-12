@@ -1,0 +1,122 @@
+"""Black-box checks for the portable executable, independent of server fixtures."""
+
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+HELPER = Path(__file__).resolve().parents[1] / "prepare.py"
+OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+PACKAGE = "http://schemas.openxmlformats.org/package/2006/relationships"
+
+
+class PrepareTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
+    def deck(self, order=(302, 256)):
+        source = self.root / "Example slides.pptx"
+        with zipfile.ZipFile(source, "w") as deck:
+            deck.writestr(
+                "[Content_Types].xml",
+                (
+                    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                    '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-'
+                    'officedocument.presentationml.presentation.main+xml"/></Types>'
+                ),
+            )
+            deck.writestr(
+                "_rels/.rels",
+                (
+                    f'<Relationships xmlns="{PACKAGE}"><Relationship Id="main" Type="{OFFICE}/officeDocument" '
+                    'Target="ppt/presentation.xml"/></Relationships>'
+                ),
+            )
+            presentation = "http://schemas.openxmlformats.org/presentationml/2006/main"
+            drawing = "http://schemas.openxmlformats.org/drawingml/2006/main"
+            deck.writestr(
+                "ppt/presentation.xml",
+                (
+                    f'<presentation xmlns="{presentation}" xmlns:r="{OFFICE}"><sldIdLst>'
+                    + "".join(f'<sldId id="{number}" r:id="slide{i}"/>' for i, number in enumerate(order))
+                    + "</sldIdLst></presentation>"
+                ),
+            )
+            deck.writestr(
+                "ppt/_rels/presentation.xml.rels",
+                (
+                    f'<Relationships xmlns="{PACKAGE}">'
+                    + "".join(
+                        f'<Relationship Id="slide{i}" Type="{OFFICE}/slide" Target="slides/slide{i}.xml"/>'
+                        for i in range(len(order))
+                    )
+                    + "</Relationships>"
+                ),
+            )
+            for i, number in enumerate(order):
+                deck.writestr(
+                    f"ppt/slides/slide{i}.xml",
+                    (
+                        f'<sld xmlns="{presentation}" xmlns:a="{drawing}"><cSld><spTree><sp>'
+                        '<nvSpPr><cNvPr id="14"/><nvPr><ph type="title"/></nvPr></nvSpPr>'
+                        f"<txBody><a:p><a:r><a:t>Item {number} &amp; &lt;script&gt;</a:t></a:r></a:p></txBody>"
+                        "</sp></spTree></cSld></sld>"
+                    ),
+                )
+            deck.writestr("ppt/notesSlides/notesSlide1.xml", "<notes>Internal presenter notes</notes>")
+        return source
+
+    def invoke(self, *files, destination="out"):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", HELPER, "--output", self.root / destination, *files],
+            capture_output=True,
+            timeout=40,
+            text=True,
+            check=False,
+        )
+
+    def test_preserves_native_order_ids_and_bytes_without_copying_notes(self):
+        source = self.deck()
+        original = source.read_bytes()
+        result = self.invoke(source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.root / "out"
+        item = json.loads(result.stdout)["items"][0]
+        self.assertEqual(item["sourceSha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual((out / item["original"]).read_bytes(), original)
+        html = (out / "example-slides/index.html").read_text()
+        self.assertIn('data-review-region="slide-302.object-14"', html)
+        self.assertIn("Item 302 &amp; &lt;script&gt;", html)
+        self.assertNotIn("Internal presenter notes", html)
+        view = json.loads((out / "artifactserver.views.json").read_text())["views"][0]
+        self.assertEqual([s["scenarioId"] for s in view["scenarios"]], ["slide-302", "slide-256"])
+        self.assertEqual(self.invoke(source, destination="again").returncode, 0)
+        for relative, digest in item["outputs"].items():
+            self.assertEqual(
+                hashlib.sha256((self.root / "again" / relative).read_bytes()).hexdigest(), digest
+            )
+
+    def test_refuses_duplicate_slide_ids_and_duplicate_file_slugs(self):
+        self.assertNotEqual(self.invoke(self.deck((256, 256))).returncode, 0)
+        source = self.deck()
+        duplicate = self.root / "example-slides.pptx"
+        duplicate.write_bytes(source.read_bytes())
+        self.assertNotEqual(self.invoke(source, duplicate).returncode, 0)
+        self.assertFalse((self.root / "out").exists())
+
+    def test_refuses_symbolic_link_and_overflow_without_writing_destination(self):
+        link = self.root / "alias.pptx"
+        link.symlink_to(self.deck())
+        self.assertNotEqual(self.invoke(link).returncode, 0)
+        self.assertNotEqual(self.invoke(self.deck(range(256, 457))).returncode, 0)
+        self.assertFalse((self.root / "out").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

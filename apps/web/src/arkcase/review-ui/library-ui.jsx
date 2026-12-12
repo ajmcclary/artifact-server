@@ -28,20 +28,30 @@ export function createLibraryUI(React, DS) {
     <span style={visuallyHiddenStyle}>{sortBy === 'name' ? (dir === 'asc' ? ' (A–Z)' : ' (Z–A)') : (dir === 'asc' ? ' (oldest)' : ' (newest)')}</span></>;
   const directions = (sortBy) => (sortBy === 'name' ? [['asc', 'A to Z'], ['desc', 'Z to A']] : [['desc', 'Newest first'], ['asc', 'Oldest first']]);
 
-  const guideCount = (item) => (item.related?.length ? fmt.plural(item.related.length, 'guide') : null);
+  const editionAction = (link) => {
+    if (link.role === 'original') return 'Download original';
+    if (link.role === 'pdf') return 'Open PDF';
+    if (link.role === 'source') return 'View source';
+    if (link.role === 'guide') return null;
+    if (/\.(docx|xlsx|pptx)$/i.test(link.path)) return 'Download original';
+    return /\.pdf$/i.test(link.path) ? 'Open PDF' : null;
+  };
+  const hasEditions = (item) => item.related?.some(editionAction);
+  const guideCount = (item) => (item.related?.length ? fmt.plural(item.related.length, hasEditions(item) ? 'file' : 'guide') : null);
 
   /* A list row's guides link beside it, as their own exact pages; the row itself is one link,
      so they sit under it rather than inside. */
   function RelatedLinks({ item, hrefFor, onOpen, background }) {
-    return <nav aria-label={`Guides for ${item.title}`} style={{ ...secondary, display: 'flex', flexWrap: 'wrap', gap: '2px 10px',
+    return <nav aria-label={`${hasEditions(item) ? 'Files' : 'Guides'} for ${item.title}`} style={{ ...secondary, display: 'flex', flexWrap: 'wrap', gap: '2px 10px',
       padding: '0 14px 8px 126px', marginTop: -2, background }}>
       {item.related.map((link) => {
         const id = link.id ?? link.path;
+        const label = editionAction(link) || link.title;
         const href = hrefFor?.(id);
         const open = (event) => { if (href && isModifiedClick(event)) return; event.preventDefault(); onOpen(id); };
         return href
-          ? <a key={id} href={href} onClick={open} style={{ color: 'var(--text-link, #0079A8)' }}>{link.title}</a>
-          : <button key={id} type="button" onClick={open} style={{ font: 'inherit', color: 'var(--text-link, #0079A8)', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>{link.title}</button>;
+          ? <a key={id} href={href} title={link.title} onClick={open} style={{ color: 'var(--text-link, #0079A8)' }}>{label}</a>
+          : <button key={id} type="button" title={link.title} onClick={open} style={{ font: 'inherit', color: 'var(--text-link, #0079A8)', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>{label}</button>;
       })}
     </nav>;
   }
@@ -100,7 +110,7 @@ export function createLibraryUI(React, DS) {
   function DesignLibrary({ title = 'Library', description, items, now, notice, query = '', onQueryChange, types = [], onTypesChange, projects = [], onProjectsChange,
     groupBy = 'date', onGroupByChange, sortBy = 'activity', sortDir, onSortChange, view = 'grid', onViewChange,
     collapsed = [], onCollapsedChange, onRefresh, refreshedAt, onOpen, hrefFor, focusPath, scrollTop = 0, onScroll, onAnnounce, phone = false,
-    scope = 'library', headingLevel = 1, coverUrl, documentScroll = false, dockTop = 0 }) {
+    scope = 'library', onAddToPage, onClearFilters, renderItemActions, headingLevel = 1, coverUrl, documentScroll = false, dockTop = 0 }) {
     const artifactScope = scope === 'artifact';
     const groupings = groupingsFor(scope);
     const BandHeading = `h${Math.min(artifactScope ? headingLevel : headingLevel + 1, 6)}`;
@@ -136,14 +146,12 @@ export function createLibraryUI(React, DS) {
     const announce = (nextQuery, nextTypes, nextProjects) => onAnnounce?.(`${filterLibrary(items, nextQuery, nextTypes, nextProjects).length} matching previews.`);
     const setTypes = (next) => { onTypesChange(next); announce(query, next, projects); };
     const setProjects = (next) => { onProjectsChange?.(next); announce(query, types, next); };
-    const clear = () => { onQueryChange(''); onTypesChange([]); onProjectsChange?.([]); announce('', [], []); };
-    const counts = {};
-    const projectCounts = {};
-    items.forEach((item) => {
-      counts[item.kind] = (counts[item.kind] || 0) + 1;
-      projectCounts[item.project] = (projectCounts[item.project] || 0) + 1;
-    });
-    const projectNames = Object.keys(projectCounts).sort((a, b) => a.localeCompare(b));
+    const clear = () => { onQueryChange(''); onTypesChange([]); onProjectsChange?.([]); onClearFilters?.(); announce('', [], []); };
+    const counts = Object.create(null);
+    const projectCounts = Object.create(null);
+    filterLibrary(items, query, [], projects).forEach(({ kind }) => { counts[kind] = (counts[kind] || 0) + 1; });
+    filterLibrary(items, query, types).forEach(({ project }) => { projectCounts[project] = (projectCounts[project] || 0) + 1; });
+    const projectNames = [...new Set(items.map((item) => item.project).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const menuButton = (id, icon, label) => <FilterMenu open={menu === id} onOpenChange={(next) => setMenu(next ? id : null)} icon={icon} label={label}
       menuLabel={{ group: 'Group by', sort: 'Sort by', projects: 'Projects', types: 'Artifact types' }[id]} minWidth={220} triggerRef={id === 'types' ? typesRef : undefined}
       presentation={phone ? 'sheet' : 'popover'}
@@ -154,11 +162,11 @@ export function createLibraryUI(React, DS) {
           onClick: () => onSortChange(option.id, defaultSortDir(option.id)) })),
         { divider: true }, { heading: 'Order' },
         ...directions(sortBy).map(([id, label]) => ({ type: 'radio', label, checked: dir === id, onClick: () => onSortChange(sortBy, id) }))],
-        projects: projectNames.map((name) => ({ type: 'checkbox', label: name, icon: 'bi-folder2', meta: projectCounts[name],
+        projects: projectNames.map((name) => ({ type: 'checkbox', label: name, icon: 'bi-folder2', meta: projectCounts[name] || 0, disabled: !projectCounts[name] && !projects.includes(name),
           checked: projects.includes(name), keepOpen: true,
           onClick: () => setProjects(projects.includes(name) ? projects.filter((x) => x !== name) : projects.concat(name)) })),
-        types: galleryKinds.filter((kind) => counts[kind.id]).map((kind) => ({ type: 'checkbox', label: kind.label, icon: kind.icon,
-          meta: counts[kind.id], checked: types.includes(kind.id), keepOpen: true,
+        types: galleryKinds.map((kind) => ({ type: 'checkbox', label: kind.label, icon: kind.icon,
+          meta: counts[kind.id] || 0, disabled: !counts[kind.id] && !types.includes(kind.id), checked: types.includes(kind.id), keepOpen: true,
           onClick: () => setTypes(types.includes(kind.id) ? types.filter((id) => id !== kind.id) : types.concat(kind.id)) })),
       }[id]} />;
     const chips = projects.map((name) => ({ id: 'project:' + name, label: name, icon: 'bi-folder2', onRemove: () => setProjects(projects.filter((x) => x !== name)) }))
@@ -209,9 +217,18 @@ export function createLibraryUI(React, DS) {
           /* A tile names where it comes from, unless its band already does. */
           const origin = (item) => (artifactScope ? item.section : item.project);
           const context = (item) => (artifactScope ? (groupBy === 'section' ? null : item.section) : groupBy === 'project' ? item.gallery : item.project);
-          const tile = (item, i) => <LibraryTile item={item} list={list} phone={phone} href={hrefFor?.(libraryId(item))} onOpen={onOpen}
+          const tile = (item, i) => <div style={{ display: 'flex', flex: 1, minWidth: 0, position: 'relative',
+            flexDirection: list && !phone ? 'row' : 'column', alignItems: list && !phone ? 'center' : 'stretch' }}>
+            <LibraryTile item={item} list={list} phone={phone} href={hrefFor?.(libraryId(item))} onOpen={onOpen}
             context={context(item)} origin={origin(item)} dateLabel={field === 'createdAt' ? 'Created' : 'Last activity'} dateText={usDateTime(item[field])}
-            zebra={i % 2 === 1} first={i === 0} />;
+            zebra={i % 2 === 1} first={i === 0} />
+            {renderItemActions?.(item)}
+            {onAddToPage && <span style={{ position: 'absolute', top: list ? 12 : 8, [list ? 'left' : 'right']: 8,
+              background: 'var(--surface-card, #fff)', borderRadius: 'var(--radius-sm, 4px)' }}>
+              <IconButton icon="bi-plus-lg" size="sm" title="Add to page" ariaLabel={`Add to page · ${item.title}`}
+                onClick={() => onAddToPage(libraryId(item))} />
+            </span>}
+          </div>;
           return <section key={group.key} aria-label={group.label}>
             {/* The heading wraps the band's disclosure button; the wrapper pins, since a sticky
                 element only sticks within its parent. */}

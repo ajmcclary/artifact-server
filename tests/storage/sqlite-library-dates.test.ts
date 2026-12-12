@@ -110,7 +110,7 @@ describe("SQLite library dates", () => {
         {artifactId: v1.artifact.id, currentVersionNumber: 3, paths: ["a.html", "b.html", "c.html", "never.html"]},
       ]);
       const byPath = new Map(dates.map((row) => [row.path, row]));
-      expect(byPath.get("a.html")).toMatchObject({changedAt: t1, commentedAt: replyAt, createdAt: t1});
+      expect(byPath.get("a.html")).toMatchObject({changedAt: t1, commentedAt: replyAt, createdAt: t1, unresolvedCount: 1});
       // Comments on a.html and c.html leave b.html untouched.
       expect(byPath.get("b.html")).toMatchObject({changedAt: t2, commentedAt: null, createdAt: t1});
       // Removed in version 2 and re-added in version 3 with identical bytes: creation stays, change moves.

@@ -13,8 +13,8 @@ export const previewAssetDirectory = "artifact-server-previews/";
 /** Optional producer declaration at the publication root. */
 export const previewSourcePath = "artifactserver.previews.json";
 export const previewSourceFormat = "artifact-server.preview-source";
-/** Sources may be version 1 or 2 (2 adds related links); indexes are written as version 2. */
-export const previewSourceVersions = [1, 2] as const;
+/** Legacy sources emit v2. Stable IDs and typed metadata require v3. */
+export const previewSourceVersions = [1, 2, 3] as const;
 export const previewFormatVersion = 2;
 export const maximumRelatedLinks = 24;
 
@@ -25,6 +25,9 @@ export const previewKinds = [
   "guideline",
   "documentation",
   "artboard",
+  "document",
+  "spreadsheet",
+  "presentation",
 ] as const;
 export type PreviewKind = typeof previewKinds[number];
 
@@ -66,9 +69,22 @@ const sourceItemSchema = Schema.Struct({
   thumbnail: Schema.optional(referenceSchema),
   related: Schema.optional(Schema.Array(relatedSchema).check(Schema.isMaxLength(maximumRelatedLinks))),
 });
+export const stableId = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u));
+const capabilities = ["interactive", "template", "inspect", "present", "annotate", "download"] as const;
+const roles = ["original", "pdf", "guide", "source"] as const;
+const typedItem = Schema.Struct({
+  ...sourceItemSchema.fields,
+  id: stableId,
+  capabilities: Schema.optional(Schema.Array(Schema.Literals(capabilities)).check(Schema.isMaxLength(6))),
+  references: Schema.optional(Schema.Array(label(160)).check(Schema.isMaxLength(128))),
+  related: Schema.optional(Schema.Array(Schema.Struct({
+    ...relatedSchema.fields,
+    role: Schema.optional(Schema.Literals(roles)),
+  })).check(Schema.isMaxLength(maximumRelatedLinks))),
+});
 const sourceSchema = Schema.Struct({
   format: Schema.Literal(previewSourceFormat),
-  version: Schema.Literals(previewSourceVersions),
+  version: Schema.Literals([1, 2]),
   title: label(200),
   description: Schema.optional(description),
   cover: Schema.optional(referenceSchema),
@@ -78,7 +94,12 @@ const sourceSchema = Schema.Struct({
   ),
 });
 
-export type PreviewSource = typeof sourceSchema.Type;
+export const previewSourceV3 = Schema.Struct({
+  ...sourceSchema.fields,
+  version: Schema.Literal(3),
+  items: Schema.Array(typedItem).check(Schema.isMinLength(1), Schema.isMaxLength(maximumPreviewItems)),
+});
+export type PreviewSource = typeof sourceSchema.Type | typeof previewSourceV3.Type;
 export type PreviewViewport = typeof viewportSchema.Type;
 
 export interface PreviewImage {
@@ -87,11 +108,15 @@ export interface PreviewImage {
 }
 
 export interface PreviewLink {
+  readonly role?: typeof roles[number] | undefined;
   readonly title: string;
   readonly path: string;
 }
 
 export interface PreviewIndexItem {
+  readonly id?: string | undefined;
+  readonly capabilities?: readonly typeof capabilities[number][] | undefined;
+  readonly references?: readonly string[] | undefined;
   readonly kind: PreviewKind;
   readonly section: string;
   readonly title: string;
@@ -104,7 +129,7 @@ export interface PreviewIndexItem {
 
 export interface PreviewIndex {
   readonly format: typeof previewIndexFormat;
-  readonly version: typeof previewFormatVersion;
+  readonly version: typeof previewFormatVersion | 3;
   readonly origin: "producer" | "claude-design-manifest" | "design-cards" | "artboards";
   readonly title: string;
   readonly description: string;
@@ -132,7 +157,10 @@ export function parsePreviewSource(text: string, paths: readonly string[]): Prev
   if (!previewSourceVersions.some((version) => version === header.version)) {
     throw new Error(`Unsupported preview source version ${header.version}; this CLI reads versions ${previewSourceVersions.join(" and ")}.`);
   }
-  const source = Schema.decodeUnknownSync(sourceSchema)(value, strictParseOptions);
+  const source = header.version === 3
+    ? Schema.decodeUnknownSync(previewSourceV3)(value, strictParseOptions)
+    : Schema.decodeUnknownSync(sourceSchema)(value, strictParseOptions);
+  const ids = new Set<string>();
   if (source.version === 1 && source.items.some((item) => item.related !== undefined)) {
     throw new Error("Related links require preview source version 2.");
   }
@@ -142,7 +170,11 @@ export function parsePreviewSource(text: string, paths: readonly string[]): Prev
     const itemPath = publishedHtmlPath(item.path, published);
     if (seen.has(itemPath)) throw new Error(`Preview source lists ${JSON.stringify(itemPath)} more than once.`);
     seen.add(itemPath);
-    const draft = {
+    if ("id" in item) {
+      if (ids.has(item.id)) throw new Error("Duplicate preview ID.");
+      ids.add(item.id);
+    }
+    const fields = {
       kind: item.kind,
       section: item.section.trim(),
       title: item.title.trim(),
@@ -151,6 +183,7 @@ export function parsePreviewSource(text: string, paths: readonly string[]): Prev
       viewport: item.viewport ?? defaultPreviewViewport,
       related: relatedLinks(item.related ?? [], itemPath, published),
     };
+    const draft = "id" in item ? {...fields, id: item.id, capabilities: item.capabilities, references: item.references} : fields;
     return item.thumbnail === undefined
       ? draft
       : {...draft, thumbnail: publishedPath(item.thumbnail, published)};
@@ -174,12 +207,15 @@ export function createPreviewIndex(
   }
   return {
     format: previewIndexFormat,
-    version: previewFormatVersion,
+    version: draft.items[0]?.id === undefined ? previewFormatVersion : 3,
     origin: draft.origin,
     title: draft.title,
     description: draft.description,
     cover: draft.cover === undefined ? null : resolveImage(draft.cover),
     items: draft.items.map((item) => ({
+      id: item.id,
+      capabilities: item.capabilities,
+      references: item.references,
       kind: item.kind,
       section: item.section,
       title: item.title,
@@ -187,14 +223,16 @@ export function createPreviewIndex(
       path: item.path,
       viewport: {width: item.viewport.width, height: item.viewport.height},
       thumbnail: item.thumbnail === undefined ? null : resolveImage(item.thumbnail),
-      related: item.related.map((link) => ({title: link.title, path: link.path})),
+      related: item.related.map((link) => ({title: link.title, path: link.path, role: link.role})),
     })),
   };
 }
 
 /** Deterministic bytes: stable key order and one trailing newline. */
 export function serializePreviewIndex(index: PreviewIndex): string {
-  return `${JSON.stringify(index, null, 2)}\n`;
+  const text = JSON.stringify(index, null, index.version === 3 ? 0 : 2) + "\n";
+  if (new TextEncoder().encode(text).length > 1_048_576) throw new Error("Preview index exceeds 1 MiB.");
+  return text;
 }
 
 /** Identify supported raster thumbnails by signature, never by file name. */
@@ -224,7 +262,7 @@ export function isReservedPreviewPath(candidate: string): boolean {
 }
 
 function relatedLinks(
-  links: readonly {readonly title: string; readonly path: string}[],
+  links: readonly PreviewLink[],
   itemPath: string,
   published: ReadonlySet<string>,
 ): PreviewLink[] {
@@ -233,7 +271,7 @@ function relatedLinks(
     const linkPath = publishedPath(link.path, published);
     if (seen.has(linkPath)) throw new Error(`Preview ${JSON.stringify(itemPath)} links ${JSON.stringify(linkPath)} more than once.`);
     seen.add(linkPath);
-    return {title: link.title.trim(), path: linkPath};
+    return {...link, title: link.title.trim(), path: linkPath};
   });
 }
 

@@ -39,9 +39,9 @@ remains authoritative and bypasses automatic card discovery.
 
 Every automatically detected design publication carries
 `artifact-server-previews/index.json`, a versioned preview index (`"format": "artifact-server.preview-index"`; this CLI
-writes `"version": 2`, and Review also reads version 1). Each item records its
-`kind` (`prototype`, `template`, `component`, `guideline`, `documentation` or
-`artboard`), `section`, `title`, `description`, exact published `path`, declared
+writes version 2 for legacy sources and version 3 for [explicit v3 sources](mixed-reviews.md). Review also reads version 1). Each item records its
+`kind` (`prototype`, `template`, `component`, `guideline`, `documentation`,
+`artboard`, `document`, `spreadsheet` or `presentation`), `section`, `title`, `description`, exact published `path`, declared
 `viewport`, an optional `thumbnail` (`{path, mediaType}` or `null`) and `related`
 documents (`[{title, path}]`). The index also carries a title, description and
 optional `cover`. Derived indexes use the vendor manifest (cards are components,
@@ -68,7 +68,7 @@ at the publication root:
 }
 ```
 
-Version 1 sources remain accepted without `related`. The declaration outranks
+Version 1 sources remain accepted without `related`. Version 3 adds an index alongside an explicit landing page. The legacy declaration outranks
 `_ds_manifest.json`, card discovery and artboard detection, but never a root
 `index.html` or `--entry`. Every path must name a published file; previews must
 be HTML; thumbnails and the cover must be PNG, JPEG or WebP by their bytes and at

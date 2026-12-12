@@ -41,6 +41,7 @@ import {
   restorePropsFor,
   viewAnchorFrom,
 } from "./scenario-model.ts";
+import {isOfficeView} from "./scenario-office.ts";
 import {useScenarioSession} from "./scenario-session.tsx";
 import {useLiveViewChannel} from "./live-view-channel.ts";
 
@@ -746,6 +747,10 @@ function HtmlPreview({
     scenario.beginRequest(requestId);
     const wanted = scenario.requested;
     const props = wanted === null ? null : restorePropsFor(view, wanted.scenarioId, wanted.parameters);
+    if (wanted !== null && props === null && isOfficeView(view)) {
+      scenario.report({outcome: "failed", requestId, reason: "parameter-mismatch", state: null, type: "as-review-view-state", v: reviewProtocolVersion});
+      return;
+    }
     postToFrame(props === null || wanted === null
       ? {props: [...captureProps(view)], requestId, type: "as-review-capture", v: reviewProtocolVersion}
       : {props, requestId, scenarioId: wanted.scenarioId, type: "as-review-restore", v: reviewProtocolVersion, viewId: view.viewId});
@@ -761,7 +766,14 @@ function HtmlPreview({
     const wanted = current.requested;
     if (!initialisedRef.current || view === null || wanted === null) return;
     const props = restorePropsFor(view, wanted.scenarioId, wanted.parameters);
-    if (props === null) return;
+    if (props === null) {
+      if (isOfficeView(view)) {
+        const missingId = crypto.randomUUID();
+        current.beginRequest(missingId);
+        current.report({outcome: "failed", requestId: missingId, reason: "parameter-mismatch", state: null, type: "as-review-view-state", v: reviewProtocolVersion});
+      }
+      return;
+    }
     const requestId = crypto.randomUUID();
     current.beginRequest(requestId);
     postToFrame({props, requestId, scenarioId: wanted.scenarioId, type: "as-review-restore", v: reviewProtocolVersion, viewId: view.viewId});

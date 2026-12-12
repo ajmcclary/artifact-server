@@ -1,3 +1,4 @@
+import {reviewTable} from "./review-sets.js";
 import {Effect} from "effect";
 import * as Migrator from "effect/unstable/sql/Migrator";
 import {SqlClient} from "effect/unstable/sql/SqlClient";
@@ -1262,10 +1263,14 @@ const migrationLoader = Migrator.fromRecord({
   "0025_layered_project_access": addLayeredProjectAccess,
   "0026_share_links_and_guests": addShareLinksAndGuests,
   "0027_candidate_versions": addCandidateVersions,
+  "0028_review_sets": Effect.gen(function*() {
+    const sql = yield* SqlClient;
+    yield* sql.unsafe(reviewTable);
+  }),
 });
 
 /** Schema revision required by this Artifact Server build. */
-export const requiredPostgresSchemaVersion = 27;
+export const requiredPostgresSchemaVersion = 28;
 
 /** Migration compatibility observed without changing Postgres. */
 export interface PostgresMigrationStatus {
@@ -1401,6 +1406,9 @@ export const readPostgresMigrationStatus = Effect.gen(function*() {
   }, {
     migration_id: 27,
     name: "candidate_versions",
+  }, {
+    migration_id: 28,
+    name: "review_sets",
   }] as const;
   const observedRequiredHistory = rows.filter(
     (row) => row.migration_id <= requiredPostgresSchemaVersion,

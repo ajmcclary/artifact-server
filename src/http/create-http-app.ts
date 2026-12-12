@@ -1,3 +1,5 @@
+import {ReviewSetService} from "../application/review-sets.js";
+import {reviewChange} from "../core/review-sets.js";
 import {
   buildOAuthProtectedResourceMetadata,
   getOAuthProtectedResourceMetadataUrl,
@@ -1767,6 +1769,26 @@ export function createHttpApp(
       })),
       total: facets.total,
     });
+  });
+
+  app.get("/api/v1/review-sets", async (context) => {
+    context.header("Cache-Control", "private, no-store");
+    return context.json(await runHttpApplicationEffect(context, dependencies,
+      ReviewSetService.use((sets) => sets.list(context.get("principal")))));
+  });
+  app.get("/api/v1/review-sets/:id", async (context) => {
+    const id = z.uuid().parse(context.req.param("id"));
+    const revision = z.coerce.number().int().positive().optional().parse(context.req.query("revision"));
+    context.header("Cache-Control", "private, no-store");
+    return context.json(await runHttpApplicationEffect(context, dependencies,
+      ReviewSetService.use((sets) => sets.read(context.get("principal"), id, revision))));
+  });
+  app.put("/api/v1/review-sets/:id", boundedJsonBody, async (context) => {
+    const id = z.uuid().parse(context.req.param("id"));
+    const change = reviewChange.parse(await context.req.json());
+    context.header("Cache-Control", "private, no-store");
+    return context.json(await runHttpApplicationEffect(context, dependencies,
+      ReviewSetService.use((sets) => sets.save(context.get("principal"), id, change))));
   });
 
   app.get("/api/v1/library", async (context) => {

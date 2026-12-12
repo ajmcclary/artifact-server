@@ -1,3 +1,5 @@
+import type {ReviewRevision, ReviewSetStore} from "../core/review-sets.js";
+import {insertReview, postgresReviewHeads, reviewParameters, reviewRows, selectReview} from "../storage/review-sets.js";
 import {principalKindFromStorage, storedPrincipalKind, storedPrincipalKindOrNull} from "../core/identity.js";
 import {artifactIdsJson} from "./access-rows.js";
 import {committedStagingCleanupRepository} from "./committed-staging-cleanup.js";
@@ -609,6 +611,7 @@ const libraryManifestRowSchema = z.object({
 const libraryCommentRowSchema = z.object({
   artifactId: z.string(),
   commentedAt: z.string(),
+  unresolvedCount: z.number().int().nonnegative(),
   path: z.string(),
 });
 
@@ -656,7 +659,7 @@ const postgresLibraryManifestDatesSql = `
 const postgresLibraryCommentDatesSql = `
   WITH ${postgresLibraryRequested},
   threads AS (
-    SELECT thread.id, thread.artifact_id, thread.path, thread.created_at
+    SELECT thread.id, thread.artifact_id, thread.path, thread.created_at, thread.state
     FROM comment_threads AS thread
     JOIN versions AS version ON version.installation_id = $2 AND version.id = thread.version_id
     JOIN requested ON requested.artifact_id = thread.artifact_id
@@ -664,14 +667,14 @@ const postgresLibraryCommentDatesSql = `
     WHERE thread.installation_id = $2 AND version.number <= requested.current_number
   ),
   times AS (
-    SELECT artifact_id, path, created_at AS at FROM threads
+    SELECT artifact_id, path, created_at AS at, CASE WHEN state = 'open' THEN 1 ELSE 0 END AS unresolved FROM threads
     UNION ALL
-    SELECT threads.artifact_id, threads.path, reply.created_at
+    SELECT threads.artifact_id, threads.path, reply.created_at, 0
     FROM comment_replies AS reply
     JOIN threads ON threads.id = reply.thread_id
     WHERE reply.installation_id = $2
   )
-  SELECT artifact_id AS "artifactId", path, MAX(at) AS "commentedAt"
+  SELECT artifact_id AS "artifactId", path, MAX(at) AS "commentedAt", SUM(unresolved)::integer AS "unresolvedCount"
   FROM times GROUP BY artifact_id, path`;
 
 export class PostgresArtifactRepository implements
@@ -682,10 +685,36 @@ export class PostgresArtifactRepository implements
   ContentSessionRepository,
   GitHistoryMirrorStore,
   LibraryDatesStore,
+  ReviewSetStore,
   ProjectRepository,
   StagedUploadRepository
 {
   readonly #database: PostgresDatabase;
+  async reviewHeads(principalId: string) {
+    const parameters = [this.#installationId, principalId];
+    return reviewRows.parse(await this.#database.run(Effect.gen(function*() {
+      const sql = yield* SqlClient;
+      return yield* sql.unsafe(postgresReviewHeads, parameters);
+    })));
+  }
+
+  async reviewAt(id: string, revision = 0) {
+    const parameters = [this.#installationId, id, revision];
+    return reviewRows.parse(await this.#database.run(Effect.gen(function*() {
+      const sql = yield* SqlClient;
+      return yield* sql.unsafe(selectReview, parameters);
+    })))[0] ?? null;
+  }
+
+  async appendReview(record: ReviewRevision) {
+    const parameters = reviewParameters(this.#installationId, record);
+    const rows = await this.#database.run(Effect.gen(function*() {
+      const sql = yield* SqlClient;
+      return yield* sql.unsafe(insertReview, parameters);
+    }));
+    return rows.length === 1;
+  }
+
   readonly #installationId: string;
 
   private constructor(database: PostgresDatabase, installationId: string) {

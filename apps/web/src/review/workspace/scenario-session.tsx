@@ -1,5 +1,6 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 
+import {isOfficeView} from "./scenario-office.ts";
 import {api, ApiError} from "../../api/client.ts";
 import type {ReviewView, ViewsOutcome} from "../../api/views.ts";
 import type {ViewStateMessage} from "../../review-frame/protocol.ts";
@@ -133,8 +134,12 @@ export function ScenarioSessionProvider({
   }, [path, versionId]);
 
   const requestScenario = useCallback((scenarioId: string, selectedParameters?: Readonly<Record<string, ParameterValue>>) => {
-    setRequested((previous) => ({parameters: selectedParameters ?? previous?.parameters ?? {}, revision: (previous?.revision ?? 0) + 1, scenarioId}));
-  }, []);
+    setRequested((previous) => {
+      const switchingPart = view !== null && isOfficeView(view) && previous?.scenarioId !== scenarioId;
+      const chosen = selectedParameters ?? (switchingPart ? {} : previous?.parameters ?? {});
+      return {parameters: chosen, revision: (previous?.revision ?? 0) + 1, scenarioId};
+    });
+  }, [view]);
   const followScenario = useCallback((scenarioId: string, selectedParameters: Readonly<Record<string, ParameterValue>>) => {
     setRequested((previous) => {
       if (previous?.scenarioId === scenarioId && JSON.stringify(previous.parameters) === JSON.stringify(selectedParameters)) return previous;

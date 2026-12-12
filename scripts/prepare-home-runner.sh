@@ -12,7 +12,7 @@ readonly artifactserver_kubectl_sha256="3cfeaf80be482b435b0aa214aff6e0b2c312ee23
 # Libraries GitHub-hosted runners carry and the image lacks: pnpm's standalone
 # installer links libatomic, and setup-ruby's prebuilt Ruby links libyaml.
 sudo apt-get update -qq
-sudo apt-get install -y -qq --no-install-recommends libatomic1 libyaml-0-2 libnss-myhostname
+sudo apt-get install -y -qq --no-install-recommends libatomic1 libyaml-0-2 libnss-myhostname python3
 
 # Resolve *.localhost to loopback the way GitHub's Ubuntu runners do. Browsers
 # do this themselves; Node's resolver (Playwright's request client, the CLI)

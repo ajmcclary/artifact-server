@@ -1,0 +1,239 @@
+{
+  "$defs": {},
+  "$id": "urn:artifact-server:schema:artifact-server.preview-source.v3",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "artifact-server.preview-source"
+      ]
+    },
+    "version": {
+      "type": "number",
+      "enum": [
+        3
+      ]
+    },
+    "title": {
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+      "maxLength": 200
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[^\\p{Cc}\\p{Cf}]*$",
+          "maxLength": 1000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cover": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 1024
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "prototype",
+              "template",
+              "component",
+              "guideline",
+              "documentation",
+              "artboard",
+              "document",
+              "spreadsheet",
+              "presentation"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+            "maxLength": 120
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+            "maxLength": 200
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^\\p{Cc}\\p{Cf}]*$",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "viewport": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thumbnail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "related": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+                      "maxLength": 200
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "role": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "original",
+                            "pdf",
+                            "guide",
+                            "source"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "capabilities": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "interactive",
+                    "template",
+                    "inspect",
+                    "present",
+                    "annotate",
+                    "download"
+                  ]
+                },
+                "maxItems": 6
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "references": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+                  "maxLength": 160
+                },
+                "maxItems": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "section",
+          "title",
+          "path",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 2000
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "title",
+    "items"
+  ],
+  "additionalProperties": false
+}

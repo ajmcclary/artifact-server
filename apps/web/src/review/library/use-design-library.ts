@@ -56,16 +56,22 @@ async function loadLibrary(wanted: () => boolean): Promise<LoadedLibrary | null>
         createdAt: Date.parse(item.createdAt),
       }])),
       indexTitle: gallery.indexTitle,
-      items: gallery.items.map((item) => ({
-        description: item.description,
-        kind: item.kind,
-        path: item.path,
-        related: item.related,
-        section: item.section,
-        thumbnailPath: item.thumbnailPath,
-        title: item.title,
-        viewport: item.viewport,
-      })),
+      items: gallery.items.map((item) => {
+        const preview = {
+          capabilities: item.capabilities,
+          unresolvedCount: item.unresolvedCount,
+          references: item.references,
+          description: item.description,
+          kind: item.kind,
+          path: item.path,
+          related: item.related,
+          section: item.section,
+          thumbnailPath: item.thumbnailPath,
+          title: item.title,
+          viewport: item.viewport,
+        };
+        return item.id === undefined ? preview : {...preview, id: item.id};
+      }),
       projectId: gallery.projectId,
       projectName: gallery.projectName,
       versionId: gallery.versionId,
@@ -82,8 +88,8 @@ export interface DesignLibraryHandle {
 }
 
 /** Load every project's galleries once per session; `refresh` re-reads current versions. */
-export function useDesignLibrary(projects: readonly LibraryProject[]): DesignLibraryHandle {
-  const key = projects.map((project) => project.id).join("\u001f");
+export function useDesignLibrary(projects: readonly LibraryProject[], principalId: string): DesignLibraryHandle {
+  const key = projects.length === 0 ? "" : JSON.stringify([principalId, ...projects.map((project) => project.id)]);
   const projectsRef = useRef(projects);
   projectsRef.current = projects;
   const [revision, setRevision] = useState(0);

@@ -1,3 +1,5 @@
+import {readPreviewIndex} from "../../src/manifest/preview-index-reader.js";
+import {parsePreviewIndex} from "../../apps/web/src/review/workspace/preview-index.ts";
 import {randomUUID} from "node:crypto";
 import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -205,8 +207,8 @@ test("DSN-003-F: malformed, unsafe, duplicate and mistyped preview sources fail 
   };
   await writeFile(source, "{not json");
   await rejects(/Cannot prepare design export/u);
-  await writeSource(inputPath, (value) => ({...value, version: 3}));
-  await rejects(/Unsupported preview source version 3/u);
+  await writeSource(inputPath, (value) => ({...value, version: 4}));
+  await rejects(/Unsupported preview source version 4/u);
   await writeSource(inputPath, (value) => ({...value, version: 1}));
   await rejects(/Related links require preview source version 2/u);
   await writeSource(inputPath, (value) => ({...value, generator: "unexpected"}));
@@ -269,4 +271,52 @@ test("DSN-003-F: malformed, unsafe, duplicate and mistyped preview sources fail 
   await writeFile(path.join(inputPath, "Artifact-Server-Previews/index.json"), "{}");
   await rejects(/preview asset directory already exists/u);
   expect(await readFile(path.join(inputPath, "Artifact-Server-Previews/index.json"), "utf8")).toBe("{}");
+});
+
+test("DSN-013-B: all nine kinds round-trip through both readers while the entry stays pinned", async () => {
+  const inputPath = path.join(directory, "mixed");
+  await mkdir(inputPath);
+  const kinds = ["prototype", "template", "component", "guideline", "documentation", "artboard", "document", "spreadsheet", "presentation"];
+  const items = kinds.map((kind) => ({
+    id: kind, kind, path: kind + ".html", title: kind, section: "Review",
+    capabilities: ["template"], references: ["requirement:example"],
+    related: [{path: "file.xlsx", title: "Download", role: "original"}],
+  }));
+  await Promise.all([...items.map((item) => item.path), "index.html", "file.xlsx"].map((file) => writeFile(path.join(inputPath, file), file)));
+  await writeFile(path.join(inputPath, "artifactserver.previews.json"), JSON.stringify({
+    format: "artifact-server.preview-source", version: 3, title: "Mixed", items,
+  }));
+  const prepared = await prepare(inputPath, "index.html");
+  expect(prepared.publication.entryPath).toBe("index.html");
+  const text = new TextDecoder().decode(generated(prepared, previewIndexPath)?.content);
+  const entries = prepared.publication.files.map((file) => ({
+    disposition: "inline" as const, path: file.path, size: file.size, mediaType: file.mediaType, sha256: file.sha256,
+  }));
+  const serverIndex = readPreviewIndex(text, entries);
+  expect(serverIndex).toMatchObject({status: "ready", items});
+  expect(parsePreviewIndex(text, entries)).toMatchObject(serverIndex);
+  expect(generated(await prepare(inputPath), previewIndexPath)?.content).toEqual(generated(prepared, previewIndexPath)?.content);
+});
+
+test("DSN-013-F: reject duplicate IDs, undeclared fields, missing files and invalid layout pins before upload", async () => {
+  const inputPath = path.join(directory, "bad-v3");
+  await writePreviewSourceFixture(inputPath);
+  const item = {id: "screen", kind: "document", path: "project/App.dc.html", title: "Screen", section: "Screens"};
+  const update = (items: readonly object[], version = 3) => writeSource(inputPath, (source) => ({...source, version, items}));
+  await update([item, {...item, path: "project/Portal.dc.html"}]);
+  await expect(prepare(inputPath)).rejects.toThrow(/Duplicate preview ID/u);
+  await update([item], 2);
+  await expect(prepare(inputPath)).rejects.toThrow(/Cannot prepare/u);
+  await update([{...item, unexpected: true}]);
+  await expect(prepare(inputPath)).rejects.toThrow(/Cannot prepare/u);
+  await update([{...item, related: [{path: "missing.pdf", title: "PDF", role: "pdf"}]}]);
+  await expect(prepare(inputPath)).rejects.toThrow(/not published/u);
+  await update([item]);
+  await writeFile(path.join(inputPath, "artifactserver.layout.json"), JSON.stringify({
+    format: "artifact-server.layout", version: 1, defaultPageId: "main",
+    pages: [{id: "main", title: "Main", notes: [], placements: [
+      {id: "one", x: 1, y: 2, w: 100, h: 50, path: "project/Portal.dc.html"},
+    ]}],
+  }));
+  await expect(prepare(inputPath)).rejects.toThrow(/unknown preview/u);
 });

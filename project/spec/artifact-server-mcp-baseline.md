@@ -330,6 +330,9 @@ Start with a small, explicit tool surface:
 | `artifact_rename` | Rename display and search metadata using the expected name and current version, with an idempotency key; saved bytes and links remain unchanged. |
 | `artifact_set_tags` | Replace the artifact's normalized tag set without changing its saved files. |
 | `artifact_version_list` | List immutable saved versions and their exact content addresses. Use `artifact_open` when a user needs an authorized browser address. |
+| `library_search` | Search authorized previews, typed locations and exact component or token references. |
+| `review_set_list` | List accessible review heads after checking all pinned sources. |
+| `review_set_get` | Read an authorized revision's pages, decisions and exact source pins without notes or participant lists. |
 | `artifact_diff` | Return a bounded comparison summary and a link to the full comparison. |
 | `artifact_restore_version` | Make an existing immutable version current again. |
 | `artifact_delete` | Delete one artifact after an optimistic current-version check. |

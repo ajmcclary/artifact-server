@@ -38,6 +38,10 @@ Single-path publication prints JSON on success. Group publication accepts `--jso
 
 Run `artifactserver --help` or `artifactserver <command> --help` for the authoritative reference.
 
+## Prepare an Office review
+
+Run `artifactserver prepare office --output review report.docx budget.xlsx deck.pptx` locally on macOS or Linux with Python 3.12+. The output includes downloadable originals. Inspect the files and the audience before publishing the new directory. See [offline preparation and fidelity limits](../tools/office/README.md) and [mixed reviews](mixed-reviews.md).
+
 ## Publish an artifact
 
 Publish one finished file or a complete directory:

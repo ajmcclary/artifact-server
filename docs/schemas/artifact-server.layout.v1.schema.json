@@ -1,0 +1,168 @@
+{
+  "$defs": {},
+  "$id": "urn:artifact-server:schema:artifact-server.layout.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "artifact-server.layout"
+      ]
+    },
+    "version": {
+      "type": "number",
+      "enum": [
+        1
+      ]
+    },
+    "defaultPageId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+            "maxLength": 200
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                "path": {
+                  "type": "string",
+                  "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+                  "maxLength": 1024
+                },
+                "scenarioId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "section": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(?=.*\\S)[^\\p{Cc}\\p{Cf}]+$",
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "x",
+                "y",
+                "w",
+                "h",
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2000
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "w": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 100000
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 8192,
+                  "pattern": "^(?:[^\\p{Cc}\\p{Cf}]|\\n)*$"
+                }
+              },
+              "required": [
+                "id",
+                "x",
+                "y",
+                "w",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2000
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "placements",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "defaultPageId",
+    "pages"
+  ],
+  "additionalProperties": false
+}

@@ -1,3 +1,5 @@
+import type {ReviewRevision, ReviewSetStore} from "../core/review-sets.js";
+import {sqliteInsertReview, sqliteReviewHeads, reviewParameters, reviewRows, sqliteSelectReview, reviewTable} from "../storage/review-sets.js";
 import {principalKindFromStorage, storedPrincipalKind, storedPrincipalKindOrNull} from "../core/identity.js";
 import {
   acceptedVersionSql,
@@ -652,11 +654,25 @@ export class SqliteArtifactRepository implements
   ContentSessionRepository,
   GitHistoryMirrorStore,
   LibraryDatesStore,
+  ReviewSetStore,
   ProjectRepository,
   SourceBindingRepository,
   StagedUploadRepository
 {
   readonly #database: DatabaseSync;
+  reviewHeads(principalId: string) {
+    return Promise.resolve(reviewRows.parse(this.#database.prepare(sqliteReviewHeads).all(this.#installationId, principalId)));
+  }
+
+  reviewAt(id: string, revision = 0) {
+    return Promise.resolve(reviewRows.parse(this.#database.prepare(sqliteSelectReview).all(this.#installationId, id, revision))[0] ?? null);
+  }
+
+  appendReview(record: ReviewRevision) {
+    const inserted = this.#database.prepare(sqliteInsertReview).all(...reviewParameters(this.#installationId, record));
+    return Promise.resolve(inserted.length === 1);
+  }
+
   readonly #installationId: string;
 
   constructor(databasePath: string, installationId = "local") {
@@ -1436,6 +1452,7 @@ export class SqliteArtifactRepository implements
     const commentRows = z.array(z.object({
       artifactId: z.string(),
       commentedAt: z.string(),
+  unresolvedCount: z.number().int().nonnegative(),
       path: z.string(),
     })).parse(this.#database.prepare(sqliteLibraryCommentDatesSql).all(parameter));
     return Promise.resolve(mergeLibraryDates(manifestRows, commentRows));
@@ -6175,6 +6192,7 @@ export class SqliteArtifactRepository implements
     this.#addContentVariantsTableIfMissing();
     this.#addLayeredProjectAccessIfMissing();
     this.#addCandidateVersionsIfMissing();
+    this.#database.exec(reviewTable);
     this.#database.exec(`PRAGMA user_version = ${requiredSqliteSchemaVersion};`);
   }
 

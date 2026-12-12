@@ -3,6 +3,8 @@ import {fileURLToPath} from "node:url";
 
 import {Schema} from "effect";
 
+import {layoutSchema} from "../src/manifest/layout.js";
+import {previewSourceV3} from "../src/manifest/preview-index.js";
 import {provenanceRecordSchema} from "../src/manifest/provenance-record.js";
 import {viewsDocumentSchema} from "../src/manifest/views-document.js";
 
@@ -13,6 +15,10 @@ import {viewsDocumentSchema} from "../src/manifest/views-document.js";
  */
 export function designDocumentSchemas() {
   return {
+    "docs/schemas/artifact-server.preview-source.v3.schema.json":
+      jsonSchema(previewSourceV3, "artifact-server.preview-source.v3"),
+    "docs/schemas/artifact-server.layout.v1.schema.json":
+      jsonSchema(layoutSchema, "artifact-server.layout.v1"),
     "docs/schemas/artifact-server.source-provenance.v1.schema.json":
       jsonSchema(provenanceRecordSchema, "artifact-server.source-provenance.v1"),
     "docs/schemas/artifact-server.views.v1.schema.json":

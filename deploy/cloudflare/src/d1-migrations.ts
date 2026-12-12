@@ -1,3 +1,4 @@
+import {reviewTable} from "../../../src/storage/review-sets.js";
 import {createHash} from "node:crypto";
 
 import {
@@ -39,7 +40,7 @@ import {
  * stamped with the current revision and fingerprint skips the migration
  * batch on cold start (see `schemaIsCurrent`).
  */
-export const requiredD1SchemaVersion = 23;
+export const requiredD1SchemaVersion = 24;
 
 /** SQL literal list of every action kind the ledger accepts. */
 const actionKindList = [
@@ -679,6 +680,7 @@ function migrationFingerprint(): number {
       sqliteProjectAccessColumns,
       sqliteShareLinkTableStatements,
       versionStateSqlList,
+      reviewTable,
       acceptedVersionStateSqlList,
       defaultGitHistoryMaximumCopiedFiles,
     ])).digest("hex").slice(0, 12),
@@ -781,6 +783,7 @@ export async function migrateD1(
   await widenRenameIdempotencyIfNeeded(database);
   await addLayeredProjectAccessIfMissing(database);
   await addCandidateVersionsIfMissing(database);
+  await database.prepare(reviewTable).run();
   await database.batch([
     database.prepare(`
       INSERT INTO artifact_server_schema (component, version)

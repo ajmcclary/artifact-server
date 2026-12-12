@@ -1,3 +1,5 @@
+import type {ReviewRevision, ReviewSetStore} from "../../../src/core/review-sets.js";
+import {sqliteInsertReview, sqliteReviewHeads, reviewParameters, reviewRows, sqliteSelectReview} from "../../../src/storage/review-sets.js";
 import {principalKindFromStorage, storedPrincipalKind, storedPrincipalKindOrNull} from "../../../src/core/identity.js";
 import {artifactIdsJson} from "../../../src/storage/access-rows.js";
 import {committedStagingCleanupRepository} from "../../../src/storage/committed-staging-cleanup.js";
@@ -698,13 +700,14 @@ const libraryManifestRowSchema = z.object({
 const libraryCommentRowSchema = z.object({
   artifactId: z.string(),
   commentedAt: z.string(),
+  unresolvedCount: z.number().int().nonnegative(),
   path: z.string(),
 });
 
 export type D1ArtifactRepository = ActivityLog & AgentDispatchRepository & ArtifactRepository &
   CommentRepository & ContentSessionRepository & ProjectRepository &
   ProjectGitHistoryStore & GitHistoryMirrorStore & GitHistoryPurgeStore &
-  StagedUploadRepository & LibraryDatesStore & {
+  StagedUploadRepository & LibraryDatesStore & ReviewSetStore & {
     readonly listPublicLinks: (
       command: ListPublicLinks,
     ) => Promise<PublicLinkInventoryPage>;
@@ -1758,6 +1761,15 @@ export function createD1ArtifactRepository(
   return {
     assertPublicationSourceReady: assertSourceReady,
     close: () => undefined,
+
+    reviewHeads: async (principalId: string) => reviewRows.parse(
+      (await database.prepare(sqliteReviewHeads).bind(installationId, principalId).all()).results,
+    ),
+    reviewAt: async (id: string, revision = 0) => reviewRows.parse(
+      (await database.prepare(sqliteSelectReview).bind(installationId, id, revision).all()).results,
+    )[0] ?? null,
+    appendReview: async (record: ReviewRevision) =>
+      (await database.prepare(sqliteInsertReview).bind(...reviewParameters(installationId, record)).all()).results.length === 1,
 
     libraryPageDates: async (requests: readonly LibraryDatesRequest[]): Promise<readonly LibraryPageDates[]> => {
       if (requests.length === 0) return [];

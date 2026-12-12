@@ -1,5 +1,5 @@
 {
-  "commit": "21422802b1a262aff2c6ba74dd086daee0583532",
+  "commit": "6db73bc294348dd30e998794aa899a4511d786f7",
   "entriesSha256": "e9f41a863bb82dc466e0b396e151cc02f618be2e18e2963d605779293ddf2068",
   "files": {
     "README.md": {
@@ -935,7 +935,7 @@
       "source": "arkcase/project/components/utilities/tones.jsx"
     },
     "index.ts": {
-      "sha256": "c2d3547d9b81c9bdfab3d755ff22821a4d31adaaa15a90ceadd5cd8e7af5a403",
+      "sha256": "6a52c980b241c3d9345276967f6af0f5abadd8df8e77e18d44cd130cf60071dd",
       "source": null
     },
     "review-ui/access-model.js": {
@@ -963,7 +963,7 @@
       "source": "workspace/projects/arkcase-artifacts/branding-catalog.js"
     },
     "review-ui/library-ui.jsx": {
-      "sha256": "03a4557fec2137aec2a4d48294f47679c3231408f97c9e3789b5d151792c815c",
+      "sha256": "6e7b29cc6f14771064c9941d370d75e8b9249a6e58437daca255b2fe00305ce0",
       "source": "workspace/projects/arkcase-artifacts/library-ui.jsx"
     },
     "review-ui/office-ui.jsx": {
@@ -971,7 +971,7 @@
       "source": "workspace/projects/arkcase-artifacts/office-ui.jsx"
     },
     "review-ui/page-model.js": {
-      "sha256": "b05ee7c974442ef383549c6c474710aa7fdf351875a978a0f1d1c2b7f4b8f2a4",
+      "sha256": "2fc85b4b70ddf6d76becefb0a3b1a43c8b4539fd0fdb46ad2fecbca4e7f553e4",
       "source": "workspace/projects/arkcase-artifacts/page-model.js"
     },
     "review-ui/placeholder-ui.jsx": {
@@ -987,7 +987,7 @@
       "source": "workspace/projects/arkcase-artifacts/review-pane-ui.jsx"
     },
     "review-ui/review-ui.d.ts": {
-      "sha256": "f85015c8e7fe2fe9079bebaaac3c4f0f707a8540b319da15dc8bb574f665a6ab",
+      "sha256": "45fe19af17b82668f19263074bb7628f454c10217a28468bdd44db57b33b82d3",
       "source": "workspace/projects/arkcase-artifacts/review-ui.d.ts"
     },
     "review-ui/review-ui.jsx": {
@@ -1095,7 +1095,7 @@
       "source": "arkcase/project/tokens/fonts/sourceserif4-OFL.txt"
     },
     "tokens/icons.css": {
-      "sha256": "50e172679e39dc895297484e325be577ee64222da17d574af96d358c65e85ebb",
+      "sha256": "1fbd02c973a653fe3c9d8b09de95a9c7128a772924a29c5cc274bf4793498a1d",
       "source": "arkcase/project/tokens/icons.css"
     },
     "tokens/spacing.css": {
@@ -1152,8 +1152,10 @@
       "bi-clock-history",
       "bi-collection",
       "bi-columns-gap",
+      "bi-copy",
       "bi-cpu",
       "bi-dash-circle",
+      "bi-dash-lg",
       "bi-download",
       "bi-easel2",
       "bi-envelope",

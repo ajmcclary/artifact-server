@@ -1734,6 +1734,90 @@ requirements:
         run: project/evidence/browser.json
         recorded_at: "2026-10-18T20:35:08.820Z"
 
+  - id: DSN-013
+    kind: behavior
+    behavior: "Publish nine preview kinds with stable version 3 IDs, capabilities, references and typed links while retaining previous formats."
+    owner: artifact-comments
+    source: {file: artifact-server-product-spec.html, anchor: design-review-views}
+    acceptance:
+      behavior: {id: DSN-013-B, description: "Round trip all nine kinds and typed links through preparation and both readers."}
+      failure: {id: DSN-013-F, description: "Reject duplicate IDs, undeclared fields, invalid versions and missing files."}
+    deployments: *all
+    status: implementing
+    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    depends_on: [DSN-003]
+    evidence: []
+
+  - id: DSN-014
+    kind: behavior
+    behavior: "Render declared immutable pages as an accessible outline or canvas."
+    owner: artifact-comments
+    source: {file: artifact-server-product-spec.html, anchor: design-review-views}
+    acceptance:
+      behavior: {id: DSN-014-B, description: "Import and open a placed preview by path on its page."}
+      failure: {id: DSN-014-F, description: "Discard malformed layouts and references outside the gallery."}
+    deployments: *all
+    status: implementing
+    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    depends_on: [DSN-003]
+    evidence: []
+
+  - id: DSN-015
+    kind: behavior
+    behavior: "Prepare Office previews locally while retaining immutable downloadable originals."
+    owner: artifact-comments
+    source: {file: artifact-server-product-spec.html, anchor: design-review-views}
+    acceptance:
+      behavior: {id: DSN-015-B, description: "Create local Office editions and record hashes."}
+      failure: {id: DSN-015-F, description: "Refuse unsafe Office packages without publishing or executing their contents."}
+    deployments: *all
+    status: implementing
+    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    depends_on: [DSN-003]
+    evidence: []
+
+  - id: DSN-016
+    kind: behavior
+    behavior: "Filter the authorized Library by multiple kinds and save scoped searches."
+    owner: artifact-comments
+    source: {file: artifact-server-product-spec.html, anchor: design-review-views}
+    acceptance:
+      behavior: {id: DSN-016-B, description: "Restore saved filters and derive counts from matches."}
+      failure: {id: DSN-016-F, description: "Handle empty searches and reusable items without double counting."}
+    deployments: *all
+    status: implementing
+    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    depends_on: [DSN-003]
+    evidence: []
+
+  - id: DSN-017
+    kind: behavior
+    behavior: "Keep private review sets with explicit source pins, guarded revisions and frozen walkthroughs."
+    owner: artifact-comments
+    source: {file: artifact-server-product-spec.html, anchor: design-review-views}
+    acceptance:
+      behavior: {id: DSN-017-B, description: "Edit and freeze a set then retrieve its pinned history."}
+      failure: {id: DSN-017-F, description: "Reject stale writes, unknown pins and access after source permission loss."}
+    deployments: *all
+    status: implementing
+    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    depends_on: [DSN-003]
+    evidence: []
+
+  - id: DSN-018
+    kind: behavior
+    behavior: "Restore Office locations against the exact view and part."
+    owner: artifact-comments
+    source: {file: artifact-server-product-spec.html, anchor: design-review-views}
+    acceptance:
+      behavior: {id: DSN-018-B, description: "Identify a sheet range, slide object or document page in the selected edition."}
+      failure: {id: DSN-018-F, description: "Report missing or ambiguous locations without silently substituting another part."}
+    deployments: *all
+    status: implementing
+    proof_gap: Local behavior and hostile acceptance evidence pending. Hosted and provider qualification pending.
+    depends_on: [DSN-003]
+    evidence: []
+
   - id: AUD-001
     kind: security
     behavior: Every publish, restore, access change, connection change, and deletion records the responsible effective principal and human authorizer when present.

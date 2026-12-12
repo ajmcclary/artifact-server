@@ -39,6 +39,7 @@ import {
   type ReviewCommentSession,
 } from "../review-comments.tsx";
 import {reviewAnchorSchema, type ReviewAnchor, type UnanchoredReason} from "@/review-frame/protocol";
+import {isOfficeView} from "./scenario-office.ts";
 import {capturedThemeText, threadPlacement} from "./scenario-model.ts";
 import {useScenarioSession, type ScenarioSession} from "./scenario-session.tsx";
 
@@ -504,6 +505,12 @@ function threadLocationText(
     (scenario.onScreen.status === "failed" || scenario.onScreen.status === "unsupported")
   ) {
     return `Location unavailable: scenario ${wanted} couldn't be opened`;
+  }
+  if (scenario.view !== null && isOfficeView(scenario.view) && anchor?.view !== undefined) {
+    const located = anchor.view;
+    if (unanchored || unanchoredReason !== null || located.viewId !== scenario.view.viewId ||
+        !scenario.view.scenarios.some(option => option.scenarioId === located.scenarioId)) return "Location unavailable";
+    return [located.scenarioLabel, located.regionLabel].filter(Boolean).join(" · ");
   }
   if (placement.kind === "other-scenario") return `In scenario ${placement.scenarioId} · ${placement.scenarioLabel}`;
   if (unanchoredReason !== null) return "Location unavailable: the region isn't on the page";

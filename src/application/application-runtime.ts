@@ -1,3 +1,4 @@
+import type {ReviewSetService} from "./review-sets.js";
 import { Effect, type ManagedRuntime, Result, type Tracer } from "effect";
 
 import type { AgentDispatchService } from "./agent-dispatch.js";
@@ -46,6 +47,7 @@ export type ApplicationServices =
   | ShareLinkService
   | GuestReviewService
   | LibraryCatalogService
+  | ReviewSetService
   | PrincipalActivityService
   | LinkedArtifactService
   | ProjectManagementService

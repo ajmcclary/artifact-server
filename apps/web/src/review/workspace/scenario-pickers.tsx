@@ -2,6 +2,7 @@ import type {CSSProperties} from "react";
 
 import {Select} from "@/arkcase";
 
+import {isOfficeView} from "./scenario-office.ts";
 import {scenarioFailureText} from "./scenario-model.ts";
 import type {ScenarioSession} from "./scenario-session.tsx";
 
@@ -26,7 +27,9 @@ export function ScenarioPickers({afterRequest, session}: ScenarioPickersProps) {
   const requestedScenario = session.requested?.scenarioId ?? null;
   const failure = requestedScenario !== null
     && (session.onScreen.status === "failed" || session.onScreen.status === "unsupported")
-    ? scenarioFailureText(requestedScenario, session.onScreen.reason, view.interactive === true)
+    ? isOfficeView(view)
+      ? "Location unavailable"
+      : scenarioFailureText(requestedScenario, session.onScreen.reason, view.interactive === true)
     : null;
   return (
     <>

@@ -32,7 +32,7 @@ const cases: readonly {readonly name: string; readonly text: string}[] = [
   {name: "wrong thumbnail type", text: JSON.stringify({cover: null, description: "", format: "artifact-server.preview-index", items: [{...item, related: [], thumbnail: {mediaType: "image/webp", path: "project/thumb.png"}}], origin: "producer", title: "Gallery", version: 2})},
   {name: "non-HTML page", text: JSON.stringify({cover: null, description: "", format: "artifact-server.preview-index", items: [{...item, path: "project/guide.md", related: []}], origin: "producer", title: "Gallery", version: 2})},
   {name: "duplicate page", text: JSON.stringify({cover: null, description: "", format: "artifact-server.preview-index", items: [{...item, related: []}, {...item, related: []}], origin: "producer", title: "Gallery", version: 2})},
-  {name: "unsupported version", text: JSON.stringify({format: "artifact-server.preview-index", version: 3})},
+  {name: "unsupported version", text: JSON.stringify({format: "artifact-server.preview-index", version: 4})},
   {name: "not JSON", text: "{nope"},
 ];
 

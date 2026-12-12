@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState, type RefObject} from "react";
 import {createPageChannel, type PageChannel} from "../../review-frame/page-channel.ts";
 import {pageMessageSchema, type PageState} from "../../review-frame/page-protocol.ts";
 import {captureProps, parametersFromProps, restorePropsFor} from "./scenario-model.ts";
+import {isOfficeView} from "./scenario-office.ts";
 import type {ScenarioSession} from "./scenario-session.tsx";
 
 /** Only explicitly enabled, declared controls can address an exact live content frame. */
@@ -64,7 +65,7 @@ export function useLiveViewChannel({active, documentKey, frame, origin, session}
     if (!active || view?.interactive !== true || connection === null || connection.supports() !== true) return;
     const sequence = ++turn.current;
     const wanted = current.current.requested;
-    if (wanted === null || wanted.revision === 0) {
+    if (wanted === null || (wanted.revision === 0 && !isOfficeView(view))) {
       void connection.capture(captureProps(view)).then(state => {
         if (sequence !== turn.current || state === null) return undefined;
         current.current.report({outcome: "restored", requestId: null, state, type: "as-review-view-state", v: 1});
@@ -76,7 +77,13 @@ export function useLiveViewChannel({active, documentKey, frame, origin, session}
       return;
     }
     const props = restorePropsFor(view, wanted.scenarioId, wanted.parameters);
-    if (props === null) return;
+    if (props === null) {
+      if (isOfficeView(view)) {
+        current.current.report({outcome: "failed", requestId: null, reason: "parameter-mismatch",
+          state: null, type: "as-review-view-state", v: 1});
+      }
+      return;
+    }
     const requestId = crypto.randomUUID();
     restoring.current = true;
     current.current.beginRequest(requestId);

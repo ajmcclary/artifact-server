@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "artifact-office-prepare"
+version = "1.0.0"
+description = "Offline OOXML review artifact preparation"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+artifact-office-prepare = "artifact_office.cli:main"
+
+[tool.setuptools]
+packages = ["artifact_office"]
+
+[tool.setuptools.package-data]
+artifact_office = ["*.css", "*.js", "*.html"]

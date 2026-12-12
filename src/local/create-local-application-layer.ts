@@ -1,3 +1,5 @@
+import {ReviewSetService} from "../application/review-sets.js";
+import type {ReviewSetStore} from "../core/review-sets.js";
 import type {AccessRepository} from "../core/access-ports.js";
 import type {ShareLinkRepository} from "../core/share-link-ports.js";
 import {createHash, randomUUID, timingSafeEqual} from "node:crypto";
@@ -211,7 +213,7 @@ export interface ApplicationAdapters {
     ProjectRepository &
     ProjectGitHistoryStore &
     GitHistoryMirrorStore &
-    LibraryDatesStore &
+    LibraryDatesStore & ReviewSetStore &
     PublicLinkInventoryStore &
     StagedUploadRepository;
   readonly staging: StagingStore;
@@ -262,6 +264,7 @@ export function createApplicationLayer(
   | InteractiveLoginService
   | InvitationService
   | LibraryCatalogService
+  | ReviewSetService
   | PrincipalActivityService
   | LinkedArtifactService
   | PublishArtifactService
@@ -1494,6 +1497,21 @@ export function createApplicationLayer(
     secrets: identitySecrets,
     shareLinks: shareLinkRepositoryEffects(adapters.access),
   }).pipe(Layer.provideMerge(Layer.mergeAll(authorizationLayer, commentLayer, contentLayer)));
+  const storeReview = <A>(task: () => Promise<A>) => Effect.tryPromise({
+    try: task, catch: (cause) => repositoryFailure("reviewSets", cause),
+  });
+  const reviewLayer = ReviewSetService.layer({
+    clock,
+    heads: (person) => storeReview(() => adapters.repository.reviewHeads(person)),
+    at: (id, revision) => storeReview(() => adapters.repository.reviewAt(id, revision)),
+    append: (record) => storeReview(() => adapters.repository.appendReview(record)),
+    artifact: (pin) => storeReview(() => adapters.repository.findArtifact(pin.projectId, pin.artifactId)),
+    version: (pin) => storeReview(() => adapters.repository.findVersionRecord(pin.projectId, pin.artifactId, pin.versionId)),
+    text: (entry) => Effect.tryPromise({
+      try: async () => new TextDecoder().decode(await readBlobBytes(adapters.blobs, entry)),
+      catch: (cause) => new BlobStorageFailure({cause: redactedFailureCause(cause), operation: "open"}),
+    }),
+  }).pipe(Layer.provideMerge(authorizationLayer));
   const libraryLayer = LibraryCatalogService.layer({
     clock,
     findVersionRecord: (projectId, artifactId, versionId) =>
@@ -1528,6 +1546,7 @@ export function createApplicationLayer(
     shareLinkLayer,
     activityLayer,
     libraryLayer,
+    reviewLayer,
     authenticationLayer,
     commentLayer,
     dispatchLayer,

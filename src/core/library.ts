@@ -10,6 +10,7 @@ export interface LibraryPageDates {
   readonly artifactId: string;
   readonly changedAt: string;
   readonly commentedAt: string | null;
+  readonly unresolvedCount?: number;
   readonly createdAt: string;
   readonly path: string;
 }
@@ -21,12 +22,16 @@ export interface LibraryDatesStore {
 
 /** One preview tile, renderable without further reads. Dates are ISO 8601. */
 export interface LibraryGalleryItem {
+  readonly id?: string;
+  readonly capabilities?: readonly ("interactive" | "template" | "inspect" | "present" | "annotate" | "download")[] | undefined;
+  readonly references?: readonly string[] | undefined;
   readonly activityAt: string;
+  readonly unresolvedCount?: number | undefined;
   readonly createdAt: string;
   readonly description: string;
   readonly kind: string;
   readonly path: string;
-  readonly related: readonly {readonly path: string; readonly title: string}[];
+  readonly related: readonly {readonly path: string; readonly title: string; readonly role?: "original" | "pdf" | "guide" | "source" | undefined;}[];
   readonly section: string;
   readonly thumbnailPath: string | null;
   readonly title: string;

@@ -1,3 +1,4 @@
+import {layoutPath, parseLayout} from "../manifest/layout.js";
 import {createHash} from "node:crypto";
 import {
   constants as fileSystemConstants,
@@ -673,7 +674,7 @@ async function inspectPublicationPath(
       inspected.set(entry.source, file);
       files.push({...file, path: entry.path, mediaType: mediaTypeForPath(entry.path)});
     }
-    const entryPath = requestedEntryPath ?? inventory.entryPath ?? await inferDirectoryEntry(files, absoluteInputPath);
+    const entryPath = await inferDirectoryEntry(files, absoluteInputPath, requestedEntryPath ?? inventory.entryPath);
     return canonicalPreparedPublication(inventory.name ?? path.basename(absoluteInputPath), entryPath, files, absoluteInputPath, routingMode);
   }
   if (rootInfo.isFile()) {
@@ -714,8 +715,7 @@ async function inspectPublicationPath(
       "The publication directory does not contain any files.",
     );
   }
-  const entryPath = requestedEntryPath
-    ?? await inferDirectoryEntry(files, absoluteInputPath);
+  const entryPath = await inferDirectoryEntry(files, absoluteInputPath, requestedEntryPath);
   return canonicalPreparedPublication(
     path.basename(absoluteInputPath),
     entryPath,
@@ -725,10 +725,17 @@ async function inspectPublicationPath(
   );
 }
 
-async function inferDirectoryEntry(files: PreparedFile[], inputPath: string): Promise<string> {
+async function inferDirectoryEntry(files: PreparedFile[], inputPath: string, requested?: string): Promise<string> {
   const paths = files.map((file) => file.path);
-  if (paths.includes(defaultDirectoryEntryPath)) return defaultDirectoryEntryPath;
+  const existing = requested ?? (paths.includes(defaultDirectoryEntryPath) ? defaultDirectoryEntryPath : undefined);
   try {
+    if (existing !== undefined) {
+      const source = files.find((file) => file.path === previewSourcePath);
+      if (source?.kind !== "disk") return existing;
+      // Legacy publications with their own landing page never opted into indexing.
+      const legacy = Schema.Struct({version: Schema.Literals([1, 2])});
+      if (Schema.is(legacy)(JSON.parse(await readDesignMetadata(source)))) return existing;
+    }
     const design = await prepareDesignGallery(files, paths, path.basename(inputPath));
     if (design === undefined) return defaultDirectoryEntryPath;
     if (paths.some(isReservedPreviewPath)) {
@@ -738,7 +745,7 @@ async function inferDirectoryEntry(files: PreparedFile[], inputPath: string): Pr
       throw new Error("The design preview index would exceed the publication file limit.");
     }
     files.push(...design.generated);
-    return design.entryPath;
+    return existing ?? design.entryPath;
   } catch (cause) {
     throw inputFailure(inputPath, "invalid_entry", cause instanceof Error
       ? `Cannot prepare design export: ${cause.message}`
@@ -765,6 +772,10 @@ async function prepareDesignGallery(
   const source = files.find((file) => file.path === previewSourcePath);
   if (source?.kind === "disk") {
     const draft = parsePreviewSource(await readDesignMetadata(source), paths);
+    const layout = files.find((file) => file.path === layoutPath);
+    if (layout?.kind === "disk" && draft.items[0]?.id !== undefined) {
+      parseLayout(await readDesignMetadata(layout), new Set(draft.items.map((item) => item.path)));
+    }
     return indexedGallery(files, draft, true);
   }
   const manifestPath = claudeDesignManifestPath(paths);

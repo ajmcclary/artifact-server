@@ -13,10 +13,27 @@ export interface LibrarySource {
   /** Dates per page path, derived from version and comment records. */
   readonly dates: ReadonlyMap<string, PageDates>;
   readonly indexTitle: string;
-  readonly items: readonly GalleryIndexItem[];
+  readonly items: readonly (GalleryIndexItem & {readonly unresolvedCount?: number | undefined})[];
   readonly projectId: string;
   readonly projectName: string;
   readonly versionId: string;
+}
+
+export interface LibraryTarget {
+  readonly artifactId: string;
+  readonly projectId: string;
+  readonly versionId: string;
+  readonly path: string;
+  readonly title: string;
+  readonly itemId?: string;
+}
+
+export interface LibraryRecord extends LibraryItem {
+  readonly id: string;
+  readonly target: LibraryTarget;
+  readonly reusable: boolean;
+  readonly unresolvedCount: number | undefined;
+  readonly references: readonly string[];
 }
 
 /** Identities repeat paths across artifacts, so the library keys every item by both. */
@@ -37,9 +54,16 @@ export function parseLibraryItemId(id: string): {readonly artifactId: string; re
 export function libraryItems(
   sources: readonly LibrarySource[],
   media: (source: LibrarySource, path: string) => string,
-): LibraryItem[] {
-  return sources.flatMap((source) => source.items.map((item): LibraryItem => {
+): LibraryRecord[] {
+  return sources.flatMap((source) => source.items.map((item): LibraryRecord => {
     const dates = source.dates.get(item.path);
+    const target = {
+      artifactId: source.artifactId,
+      projectId: source.projectId,
+      versionId: source.versionId,
+      path: item.path,
+      title: item.title,
+    };
     return {
       activityAt: dates?.activityAt ?? Number.NaN,
       createdAt: dates?.createdAt ?? Number.NaN,
@@ -47,6 +71,15 @@ export function libraryItems(
       gallery: source.artifactName,
       id: libraryItemId(source.artifactId, item.path),
       kind: item.kind,
+      target: item.id === undefined ? target : {...target, itemId: item.id},
+      unresolvedCount: item.unresolvedCount,
+      reusable: item.kind === "template" || item.capabilities?.includes("template") === true,
+      references: item.references ?? [],
+      related: item.related.map((link) => {
+        const entry = {id: JSON.stringify([source.artifactId, item.path, link.path]), path: link.path, title: link.title};
+        return link.role === undefined ? entry : {...entry, role: link.role};
+      }),
+      section: item.section,
       path: item.path,
       project: source.projectName,
       thumbnailUrl: item.thumbnailPath === null ? null : media(source, item.thumbnailPath),

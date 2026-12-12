@@ -818,7 +818,7 @@ async function reachableReferences(
 /** Every exact MCP tool name a reference instructs an agent to call. */
 function namedTools(text: string): readonly string[] {
   return [...new Set([...text.matchAll(
-    /`((?:artifact|comment|dispatch|project)_[a-z_]+)`/gu,
+    /`((?:artifact|comment|dispatch|project|library|review_set)_[a-z_]+)`/gu,
   )].map((match) => match[1] ?? ""))].toSorted();
 }
 

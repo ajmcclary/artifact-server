@@ -213,6 +213,7 @@ export type MentionTextProps = SharedMentionTextProps;
 export type GalleryKind = 'prototype' | 'template' | 'component' | 'guideline' | 'documentation' | 'artboard'
   | 'document' | 'spreadsheet' | 'presentation';
 export interface GalleryLink {
+  role?: 'original' | 'pdf' | 'source' | 'guide';
   title: string;
   /** Exact published path of the related document. */
   path: string;
@@ -236,7 +237,7 @@ export interface GalleryItem {
   viewport: { width: number; height: number };
   /** Same-origin, exact-version image URL supplied by the host; null draws a placeholder. */
   thumbnailUrl?: string | null;
-  /** Related guides. Grid tiles show their count; list view links each beside the tile. */
+  /** Related guides or editions. Grid tiles show their count; list view links each beside the tile. */
   related?: GalleryLink[];
 }
 /**
@@ -294,6 +295,8 @@ export interface DesignGalleryProps {
   phone?: boolean;
 }
 export interface LibraryItem {
+  /** Producer-declared dependencies, also searchable. */
+  references?: readonly string[];
   /** Identity for keys, focus, `onOpen` and `hrefFor`; combine artifact and path because paths repeat. */
   id?: string;
   /** Exact published path of the original HTML document. */
@@ -309,7 +312,7 @@ export interface LibraryItem {
   project: string;
   /** Section heading from the preview index; artifact scope groups by it and tiles name it. */
   section?: string;
-  /** Related guides: grid tiles show their count, list rows link each one beneath. */
+  /** Related guides or editions: grid tiles show their count, list rows link each one beneath. */
   related?: GalleryLink[];
   /** Gallery (preview index) title; tiles name it while grouped by project. */
   gallery: string;
@@ -322,6 +325,12 @@ export interface LibraryItem {
 export type LibraryGrouping = 'date' | 'project' | 'section' | 'type' | 'none';
 export type LibrarySort = 'name' | 'created' | 'activity';
 export interface DesignLibraryProps {
+  /** Optional actions outside the tile link in both layouts. */
+  renderItemActions?: (item: LibraryItem) => React.ReactNode;
+  /** Clears host-supplied filters alongside query, type and project. */
+  onClearFilters?: () => void;
+  /** Select the exact item for a page without opening it. */
+  onAddToPage?: (id: string) => void;
   /** @default "Library" */
   title?: string;
   description?: string;

@@ -127,6 +127,26 @@ describe("Postgres library dates", () => {
     await maintenance.close();
   });
 
+  test("DSN-017: Postgres isolates installations and guards immutable revision history", async () => {
+    const otherInstallation = await PostgresArtifactRepository.open(database, "other-" + randomUUID());
+    const record = {
+      id: randomUUID(), owner: "owner", author: "owner", revision: 1, requestId: randomUUID(),
+      frozen: true, createdAt: "2026-12-12T00:00:00.000Z",
+      draft: {title: "Visit", reviewer: "", summary: "", questions: "", defaultPageId: "intro", readers: ["reader"],
+        editors: [], pages: [{id: "intro", title: "Start", notes: [], placements: []}]},
+    };
+    expect(await repository.appendReview(record)).toBe(true);
+    expect(await repository.appendReview({...record, requestId: randomUUID()})).toBe(false);
+    expect(await repository.reviewHeads("reader")).toEqual([record]);
+    expect(await repository.reviewHeads("other")).toEqual([]);
+    const next = {...record, revision: 2, requestId: randomUUID(), draft: {...record.draft, readers: []}};
+    expect(await repository.appendReview(next)).toBe(true);
+    expect(await repository.reviewAt(record.id)).toEqual(next);
+    expect(await repository.reviewAt(record.id, 1)).toEqual(record);
+    expect(await repository.reviewHeads("reader")).toEqual([]);
+    expect(await otherInstallation.reviewAt(record.id)).toBeNull();
+  });
+
   test("foundation: Postgres page dates follow creation, change, re-add, and comments within one installation", async () => {
     const t1 = "2026-10-01T00:00:00.000Z";
     const t2 = "2026-10-02T00:00:00.000Z";

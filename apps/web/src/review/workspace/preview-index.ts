@@ -12,7 +12,6 @@ export const previewIndexPath = "artifact-server-previews/index.json";
 /** Generated indexes are small; anything larger is not one this Review reads. */
 export const maximumPreviewIndexBytes = 1024 * 1024;
 
-// The producer emits the first six; Review also reads the office kinds after artboard.
 /** Every preview kind Review reads, in the order the producer documents them. */
 export const previewKinds = [
   "prototype",
@@ -40,6 +39,13 @@ const itemFields = {
   thumbnail: imageSchema.nullable(),
 };
 const linkSchema = z.object({title: label(200), path: z.string().min(1).max(1_024)}).strict();
+const typedItem = z.object({
+  ...itemFields,
+  id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u),
+  capabilities: z.array(z.enum(["interactive", "template", "inspect", "present", "annotate", "download"])).max(6).optional(),
+  references: z.array(label(160)).max(128).optional(),
+  related: z.array(linkSchema.extend({role: z.enum(["original", "pdf", "guide", "source"]).optional()})).max(24),
+}).strict();
 const indexFields = {
   format: z.literal("artifact-server.preview-index"),
   origin: z.enum(["producer", "claude-design-manifest", "design-cards", "artboards"]),
@@ -55,6 +61,7 @@ const indexSchema = z.discriminatedUnion("version", [
     version: z.literal(2),
     items: z.array(z.object({...itemFields, related: z.array(linkSchema).max(24)}).strict()).min(1).max(2_000),
   }).strict(),
+  z.object({...indexFields, version: z.literal(3), items: z.array(typedItem).min(1).max(2_000)}).strict(),
 ]);
 const headerSchema = z.object({format: z.literal("artifact-server.preview-index"), version: z.number()});
 
@@ -62,6 +69,9 @@ export type GalleryKind = typeof previewKinds[number];
 
 
 export interface GalleryIndexItem {
+  readonly id?: string;
+  readonly capabilities?: readonly ("interactive" | "template" | "inspect" | "present" | "annotate" | "download")[] | undefined;
+  readonly references?: readonly string[] | undefined;
   readonly kind: GalleryKind;
   readonly section: string;
   readonly title: string;
@@ -71,7 +81,7 @@ export interface GalleryIndexItem {
   /** An exact-version image path, or null when the index names none or it is unusable. */
   readonly thumbnailPath: string | null;
   /** Related documents that exist in this exact version; unusable links are dropped. */
-  readonly related: readonly {readonly title: string; readonly path: string}[];
+  readonly related: readonly {readonly title: string; readonly path: string; readonly role?: "original" | "pdf" | "guide" | "source" | undefined;}[];
 }
 
 export type PreviewIndexResult =
@@ -116,7 +126,7 @@ export function parsePreviewIndex(
     return {status: "invalid", reason: "The preview index is not valid JSON."};
   }
   const header = headerSchema.safeParse(value);
-  if (header.success && header.data.version !== 1 && header.data.version !== 2) {
+  if (header.success && header.data.version !== 1 && header.data.version !== 2 && header.data.version !== 3) {
     return {status: "invalid", reason: `Preview index version ${header.data.version} is not supported by this Review.`};
   }
   const parsed = indexSchema.safeParse(value);
@@ -131,6 +141,7 @@ export function parsePreviewIndex(
       : null;
   };
   const seen = new Set<string>();
+  const ids = new Set<string>();
   const items: GalleryIndexItem[] = [];
   for (const item of parsed.data.items) {
     const entry = byPath.get(item.path);
@@ -139,7 +150,11 @@ export function parsePreviewIndex(
     }
     if (seen.has(item.path)) return {status: "invalid", reason: "The preview index lists a page more than once."};
     seen.add(item.path);
-    items.push({
+    if ("id" in item) {
+      if (ids.has(item.id)) return {status: "invalid", reason: "Duplicate preview ID."};
+      ids.add(item.id);
+    }
+    const fields = {
       kind: item.kind,
       section: item.section,
       title: item.title,
@@ -148,7 +163,8 @@ export function parsePreviewIndex(
       viewport: item.viewport,
       thumbnailPath: image(item.thumbnail),
       related: "related" in item ? usableLinks(item.related, byPath) : [],
-    });
+    };
+    items.push("id" in item ? {...fields, id: item.id, capabilities: item.capabilities, references: item.references} : fields);
   }
   return {
     status: "ready",
@@ -160,9 +176,9 @@ export function parsePreviewIndex(
 }
 
 function usableLinks(
-  links: readonly {readonly title: string; readonly path: string}[],
+  links: readonly {readonly title: string; readonly path: string; readonly role?: "original" | "pdf" | "guide" | "source" | undefined;}[],
   byPath: ReadonlyMap<string, ManifestEntry>,
-): {readonly title: string; readonly path: string}[] {
+): {readonly title: string; readonly path: string; readonly role?: "original" | "pdf" | "guide" | "source" | undefined;}[] {
   const seen = new Set<string>();
   return links.filter((link) => {
     if (!byPath.has(link.path) || seen.has(link.path)) return false;

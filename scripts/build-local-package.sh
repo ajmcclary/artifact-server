@@ -47,6 +47,12 @@ pnpm --dir "$artifactserver_stage" install \
 
 cp -R -- "$artifactserver_repository/dist" "$artifactserver_stage/dist"
 cp -- "$artifactserver_repository/README.md" "$artifactserver_stage/README.md"
+# Include only the offline helper and viewer sources, never scratch output or bytecode.
+office_path="tools/office"
+mkdir -p -- "$artifactserver_stage/$office_path/artifact_office"
+cp -- "$artifactserver_repository/$office_path/prepare.py" "$artifactserver_stage/$office_path/"
+cp -- "$artifactserver_repository/$office_path/artifact_office/"*.{py,css,html,js} \
+  "$artifactserver_stage/$office_path/artifact_office/"
 mkdir -p -- "$artifactserver_stage/bin"
 cp -- "$artifactserver_repository/packaging/local/artifactserver" \
   "$artifactserver_stage/bin/artifactserver"

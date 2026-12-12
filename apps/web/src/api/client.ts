@@ -315,7 +315,11 @@ const libraryResponseSchema = z.object({
       description: z.string(),
       kind: z.enum(previewKinds),
       path: z.string(),
-      related: z.array(z.object({path: z.string(), title: z.string()})),
+      id: z.string().optional(),
+      unresolvedCount: z.number().int().nonnegative().optional(),
+      capabilities: z.array(z.enum(["interactive", "template", "inspect", "present", "annotate", "download"])).optional(),
+      references: z.array(z.string()).optional(),
+      related: z.array(z.object({path: z.string(), title: z.string(), role: z.enum(["original", "pdf", "guide", "source"]).optional()})),
       section: z.string(),
       thumbnailPath: z.string().nullable(),
       title: z.string(),
@@ -1075,7 +1079,7 @@ function grantPath(projectId: string, artifactId: string | null, memberId: strin
   return `${scope}/grants/${encodeURIComponent(memberId)}`;
 }
 
-function mutationHeaders(idempotencyKey?: string): Headers {
+export function mutationHeaders(idempotencyKey?: string): Headers {
   const headers = new Headers({
     "Content-Type": "application/json",
     "X-CSRF-Token": readCsrfToken(),

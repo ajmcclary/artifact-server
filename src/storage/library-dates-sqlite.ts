@@ -60,7 +60,7 @@ export const sqliteLibraryCommentDatesSql = `
     FROM requested, json_each(requested.paths) AS wanted_path
   ),
   threads AS (
-    SELECT thread.id AS id, thread.artifact_id AS artifact_id, thread.path AS path, thread.created_at AS created_at
+    SELECT thread.id AS id, thread.artifact_id AS artifact_id, thread.path AS path, thread.created_at AS created_at, thread.state AS state
     FROM comment_threads AS thread
     JOIN versions AS version ON version.id = thread.version_id
     JOIN requested ON requested.artifact_id = thread.artifact_id
@@ -68,12 +68,12 @@ export const sqliteLibraryCommentDatesSql = `
     WHERE version.number <= requested.current_number
   ),
   times AS (
-    SELECT artifact_id, path, created_at AS at FROM threads
+    SELECT artifact_id, path, created_at AS at, CASE WHEN state = 'open' THEN 1 ELSE 0 END AS unresolved FROM threads
     UNION ALL
-    SELECT threads.artifact_id, threads.path, reply.created_at
+    SELECT threads.artifact_id, threads.path, reply.created_at, 0
     FROM comment_replies AS reply JOIN threads ON threads.id = reply.thread_id
   )
-  SELECT artifact_id AS artifactId, path, MAX(at) AS commentedAt
+  SELECT artifact_id AS artifactId, path, MAX(at) AS commentedAt, SUM(unresolved) AS unresolvedCount
   FROM times
   GROUP BY artifact_id, path
 `;
@@ -88,6 +88,7 @@ export interface LibraryManifestRow {
 export interface LibraryCommentRow {
   readonly artifactId: string;
   readonly commentedAt: string;
+  readonly unresolvedCount: number;
   readonly path: string;
 }
 
@@ -96,11 +97,12 @@ export function mergeLibraryDates(
   manifestRows: readonly LibraryManifestRow[],
   commentRows: readonly LibraryCommentRow[],
 ): LibraryPageDates[] {
-  const comments = new Map(commentRows.map((row) => [`${row.artifactId}\u001f${row.path}`, row.commentedAt]));
+  const comments = new Map(commentRows.map((row) => [`${row.artifactId}\u001f${row.path}`, row]));
   return manifestRows.map((row) => ({
     artifactId: row.artifactId,
     changedAt: row.changedAt,
-    commentedAt: comments.get(`${row.artifactId}\u001f${row.path}`) ?? null,
+    commentedAt: comments.get(`${row.artifactId}\u001f${row.path}`)?.commentedAt ?? null,
+    unresolvedCount: comments.get(`${row.artifactId}\u001f${row.path}`)?.unresolvedCount ?? 0,
     createdAt: row.createdAt,
     path: row.path,
   }));

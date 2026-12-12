@@ -1,0 +1,115 @@
+:root {
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #172b3e;
+  background: #e7edf2;
+  --ink: #073652;
+  --accent: #125ca6;
+  --line: #c5d2dd;
+  --pale: #ecf4ff;
+}
+* {box-sizing: border-box}
+body {margin: 0}
+[hidden], body:not(.ready) :is(header, nav, footer, #formula, .print), #formula, #exit {display: none !important}
+button, input, select, a {font: inherit; color: inherit; padding: 6px 10px; border-radius: 6px}
+input, select {min-width: 0; background: white; border: 1px solid var(--line)}
+button, a {cursor: pointer; background: transparent; border: 1px solid transparent; font-weight: 550}
+button:hover, a:hover, button[aria-pressed=true] {background: var(--pale); color: var(--accent)}
+button:disabled {opacity: .45; cursor: default}
+:focus-visible {outline: 3px solid var(--accent); outline-offset: -3px}
+small {color: #475f72; font-size: 12px}
+.ready {height: 100dvh; display: flex; flex-direction: column; overflow: hidden}
+header, .tools, footer {display: flex; align-items: center; gap: 4px}
+header {flex-shrink: 0; padding: 9px 16px; background: white; border-bottom: 1px solid var(--line)}
+.title {display: grid; min-width: 0; margin-right: auto}
+.title strong {white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink)}
+.tools {min-width: 0}
+#count {font-size: 12px; white-space: nowrap}
+#panel {
+  z-index: 20; position: fixed; right: 12px; top: 61px; width: min(300px, 94vw); display: grid;
+  padding: 10px; background: white; box-shadow: 0 6px 28px #07365230; border: 1px solid var(--line);
+  border-radius: 10px; max-height: 80dvh; overflow: auto;
+}
+#panel > * {text-align: left}
+#panel small {padding: 10px; border-top: 1px solid var(--line)}
+#workspace {min-height: 0; flex: 1; display: flex}
+nav {width: 196px; padding: 12px 10px 80px; overflow: auto; background: #f5f8fa; border-right: 1px solid var(--line)}
+nav button {display: grid; gap: 6px; width: 100%; font-size: 12px; margin-bottom: 8px; text-align: left; overflow-wrap: anywhere}
+nav img {width: 100%; background: white; border: 1px solid var(--line)}
+nav button[aria-current=true] {background: #dcecff; border-color: var(--accent); color: var(--ink)}
+.miniature {
+  aspect-ratio: 16/9; background: var(--ink); color: white; width: 100%;
+  padding: 1em; display: grid; align-items: center; font: bold 15px Georgia, serif;
+}
+main {flex: 1; min-width: 0; overflow: auto; padding: 20px 16px 88px}
+section {width: 816px; margin: 0 auto; background: white; box-shadow: 0 2px 8px #203d5a23}
+.print {display: block; width: 100%}
+.text {font: 17px/1.55 Georgia, serif; padding: 52px 68px; overflow-wrap: anywhere; color: #172838}
+.text :is(h1,h2,h3) {color: var(--ink); line-height: 1.18}
+.text h1 {font-size: 36px}
+.text p {margin: .6em 0}
+table {border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font: 14px/1.4 system-ui, sans-serif}
+td, th {border-bottom: 1px solid var(--line); padding: 5px 9px; text-align: left}
+th {background: #eaf1f6; font-weight: 600}
+.presentation section {width: 1280px}
+.presentation .text {font-size: 28px; min-height: 720px; padding: 72px}
+.presentation .text h1 {font-size: 54px}
+.presentation .text table {font-size: 23px}
+.sorting nav {width: 100%; display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 16px; align-content: start}
+.sorting main, .presenting :is(header,nav,#fit,#more,#less,#zoom) {display: none}
+.presenting main {background: #111922; display: grid; align-items: center}
+.presenting #exit {display: block !important}
+.spreadsheet #workspace {flex-direction: column}
+.spreadsheet nav {
+  display: flex; padding: 4px 8px; width: 100%; gap: 6px; flex-shrink: 0;
+  border: 0; border-bottom: 1px solid var(--line);
+}
+.spreadsheet nav button {width: auto; white-space: nowrap; margin: 0; font-size: 14px}
+.spreadsheet.ready #formula {display: flex !important; align-items: center; background: white; padding: 5px 10px; gap: 8px}
+#range {width: 106px; text-transform: uppercase}
+#value {flex: 1; font-family: ui-monospace, monospace}
+.spreadsheet main {padding: 0; margin-bottom: 76px; background: white}
+.spreadsheet section {margin: 0; width: max-content; box-shadow: none}
+.spreadsheet .text {padding: 0}
+.spreadsheet #workspace {background: white}
+.spreadsheet table {width: 0; font-variant-numeric: tabular-nums}
+.spreadsheet :is(td,th) {height: 32px; border-right: 1px solid var(--line)}
+.spreadsheet th {text-align: center; min-width: 48px; color: #36566a; font-size: 12px; position: sticky; left: 0; z-index: 2}
+.spreadsheet thead th {top: 0; left: auto; z-index: 3}
+.spreadsheet thead th:first-child {width: 48px; left: 0; z-index: 4}
+.spreadsheet td {cursor: cell; user-select: none; scroll-margin: 44px 60px}
+.spreadsheet td span {display: block; position: relative; pointer-events: none; background: white}
+.number {text-align: right}
+.bold {font-weight: 650; color: var(--ink); background: #eff5f9}
+.missing {background: #fff1dc; color: #7c3100}
+.compact td {height: 23px; padding-block: 1px}
+.no-grid td {border-color: transparent}
+td[data-review-range] {background: #d9eaff; box-shadow: inset 0 0 0 1px #4d86bf}
+.hit {outline: 3px solid #bc6100; outline-offset: -2px; background: #ffedbf !important}
+footer {
+  position: fixed; bottom: max(14px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  background: white; z-index: 10; padding: 6px; white-space: nowrap; border-radius: 12px; border: 1px solid var(--line);
+  box-shadow: 0 3px 16px #07365224; font-variant-numeric: tabular-nums; max-width: 98vw;
+}
+footer button {padding: 4px 9px; min-height: 36px}
+footer button:not(#zoom,#exit) {font-size: 20px; line-height: 1}
+#notice {position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: #793e08; color: white; padding: 10px; z-index: 9}
+@media (max-width: 720px) {
+  header {padding: 6px 8px; flex-wrap: wrap}
+  .title {width: 100%; display: flex; justify-content: space-between; gap: 5px}
+  .title small {flex-shrink: 0}
+  .tools {flex: 1}
+  #query {width: 100%}
+  #panel {top: auto; bottom: 0; width: 100%; right: 0; border-radius: 12px 12px 0 0}
+  #workspace {flex-direction: column}
+  body:not(.sorting) nav {display: flex; gap: 6px; width: 100%; padding: 4px; flex-shrink: 0}
+  body:not(.sorting) nav button {width: auto; white-space: nowrap; margin: 0}
+  body:not(.sorting) nav :is(img,.miniature), #formula small {display: none}
+  main {padding-inline: 6px}
+  body:not(.spreadsheet) section:has(.text:not([hidden])) {width: calc(100vw - 24px)}
+  body:not(.spreadsheet) .text {font-size: 16px; padding: 16px}
+  .presentation .text h1 {font-size: 26px}
+  .presentation .text table {font-size: 14px}
+  footer {font-size: 12px; gap: 0; padding: 3px}
+  footer button {padding-inline: 6px; min-height: 42px}
+  footer select {padding-inline: 3px; max-width: 84px}
+}

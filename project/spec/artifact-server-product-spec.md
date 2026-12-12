@@ -605,3 +605,7 @@ These items can change implementation cost or hosting viability and must be reso
 - Arbitrary add-ons that run inside Artifact Server.
 - Automatic firewall changes or a general-purpose tunnel into the customer's network. An optional connector may expose only the paired Artifact Server service.
 - Server-side fetching of arbitrary URLs.
+
+## Mixed artifact review
+
+Publish nine preview kinds with stable version 3 IDs, capabilities, references and typed links while retaining previous formats. Render declared immutable pages as an accessible outline or canvas. Prepare Office previews locally while retaining immutable downloadable originals. Filter the authorized Library by multiple kinds and save scoped searches. Keep private review sets with explicit source pins, guarded revisions and frozen walkthroughs. Restore Office locations against the exact view and part. A placement conveys no access rights. Opening a set requires authorization for its sources. An audience edition must contain only material cleared for that audience. A template draft retains its origin. Native files remain attachments and the server performs no Office conversion.

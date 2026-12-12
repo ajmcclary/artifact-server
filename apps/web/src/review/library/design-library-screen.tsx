@@ -1,15 +1,18 @@
 import {useEffect, useRef, useState, type CSSProperties} from "react";
 
 import {api, type Project} from "@/api/client";
-import {Alert, SurfaceState} from "@/arkcase";
+import {Alert, Button, SurfaceState} from "@/arkcase";
 import {usDateTime} from "@/ui/activity-model";
 import {useAnnounce} from "@/ui/announcer";
-import {DesignLibrary, type GalleryKind, type LibraryGrouping, type LibrarySort} from "@/ui/review-ui";
+import {DesignLibrary, type DesignLibraryProps} from "@/ui/review-ui";
 
-import {libraryHref, navigateReview, workspaceHref} from "../review-routes.ts";
+import {libraryHref, navigateReview} from "../review-routes.ts";
 import {useViewportWidth} from "../workspace/use-viewport-size.ts";
 import {isPhoneWidth} from "../workspace/workspace-layout.ts";
-import {libraryItems, parseLibraryItemId, type LibrarySource} from "./design-library.ts";
+import {libraryItems, type LibrarySource, type LibraryTarget} from "./design-library.ts";
+import {clearAdditional, filterRecords, type LibraryViewState} from "./library-filters.ts";
+import {LibraryOptions, ReviewSetsButton} from "./library-options.tsx";
+import {LibraryInspector, reviewHref} from "./library-inspector.tsx";
 import {useDesignLibrary} from "./use-design-library.ts";
 
 const screenStyle = {display: "flex", flexDirection: "column", height: "100%", minHeight: 0} satisfies CSSProperties;
@@ -18,21 +21,8 @@ const phoneScreenStyle = {display: "flex", flexDirection: "column"} satisfies CS
 const phoneAppBarHeight = 52;
 const stateStyle = {margin: "auto", maxWidth: 560, padding: 24, width: "100%"} satisfies CSSProperties;
 
-/** Every choice the library's toolbar makes, plus where the reader was. */
-export interface LibraryViewState {
-  readonly collapsed: readonly string[];
-  readonly focusPath: string | null;
-  readonly groupBy: LibraryGrouping;
-  readonly projects: readonly string[];
-  readonly query: string;
-  readonly scrollTop: number;
-  readonly sortBy: LibrarySort;
-  readonly sortDir: "asc" | "desc";
-  readonly types: readonly GalleryKind[];
-  readonly view: "grid" | "list";
-}
-
 const initialLibraryViewState: LibraryViewState = {
+  ...clearAdditional,
   collapsed: [],
   focusPath: null,
   groupBy: "date",
@@ -48,7 +38,13 @@ const initialLibraryViewState: LibraryViewState = {
 // Search, projects, types, grouping, sort, layout, collapsed groups, scroll and the tile left from
 // survive the trip to a page and back.
 const viewStates = new Map<string, LibraryViewState>();
-const libraryViewKey = "all";
+interface ScreenProps {
+  readonly projects: readonly Project[];
+  readonly principalId: string;
+  readonly onAddToPage?: (target: LibraryTarget) => void;
+  readonly onUseTemplate?: (target: LibraryTarget) => void;
+}
+
 const media = (source: LibrarySource, path: string) => api.versionMediaUrl(source.projectId, source.artifactId, source.versionId, path);
 
 /**
@@ -56,10 +52,17 @@ const media = (source: LibrarySource, path: string) => api.versionMediaUrl(sourc
  * It is a moving view, not a frozen collection: tiles open the exact version that
  * was current when the library loaded, and Refresh re-reads current versions.
  */
-export function DesignLibraryScreen({projects}: {readonly projects: readonly Project[]}) {
+export function DesignLibraryScreen(props: ScreenProps) {
+  const key = JSON.stringify([props.principalId, ...props.projects.map((project) => project.id)]);
+  return <ScopedLibrary key={key} {...props} />;
+}
+
+function ScopedLibrary({projects, principalId, onAddToPage, onUseTemplate}: ScreenProps) {
+  const libraryViewKey = principalId;
+  const [inspection, inspect] = useState<string | null>(null);
   const announce = useAnnounce();
   const phone = isPhoneWidth(useViewportWidth());
-  const {refresh, state} = useDesignLibrary(projects);
+  const {refresh, state} = useDesignLibrary(projects, principalId);
   const [, setRevision] = useState(0);
   const loadedAt = state.status === "ready" ? state.library.loadedAt : null;
   const shownLoad = useRef(loadedAt);
@@ -82,6 +85,7 @@ export function DesignLibraryScreen({projects}: {readonly projects: readonly Pro
   if (state.status === "failed") {
     return (
       <div style={stateStyle}>
+        <ReviewSetsButton />
         <SurfaceState failedBody={state.message} failedTitle="The library could not load" noun="galleries"
           onRetry={refresh} phase="failed" />
       </div>
@@ -91,6 +95,7 @@ export function DesignLibraryScreen({projects}: {readonly projects: readonly Pro
   if (library.sources.length === 0) {
     return (
       <div style={stateStyle}>
+        <ReviewSetsButton />
         <SurfaceState count={0} titleLevel={1} noun="galleries" phase="ready" emptyIcon="bi-collection"
           emptyTitle="No design galleries yet"
           emptyBody={`None of the ${library.scanned} artifacts has a design gallery. Publish a design export to add one.`}
@@ -98,19 +103,31 @@ export function DesignLibraryScreen({projects}: {readonly projects: readonly Pro
       </div>
     );
   }
-  const bySource = new Map(library.sources.map((source) => [source.artifactId, source]));
   const view = viewStates.get(libraryViewKey) ?? initialLibraryViewState;
   const update = (patch: Partial<LibraryViewState>, render: boolean): void => {
     viewStates.set(libraryViewKey, {...(viewStates.get(libraryViewKey) ?? initialLibraryViewState), ...patch});
     if (render) setRevision((revision) => revision + 1);
   };
-  const exactHref = (id: string): string | null => {
-    const parsed = parseLibraryItemId(id);
-    const source = parsed === null ? undefined : bySource.get(parsed.artifactId);
-    return parsed === null || source === undefined
-      ? null
-      : workspaceHref({artifactId: source.artifactId, path: parsed.path, projectId: source.projectId, threadId: null, versionId: source.versionId, view: null});
+  const records = libraryItems(library.sources, media);
+  const byId = new Map(records.map((item) => [item.id, item]));
+  const related = new Map(records.flatMap((item) => (item.related ?? []).map((link) => {
+    const target = {...item.target, path: link.path, title: link.title};
+    const original = link.role === "original" || (link.role === undefined && /\.(docx|xlsx|pptx)$/iu.test(link.path));
+    const href = original ? api.versionFileUrl(target.projectId, target.artifactId, target.versionId, target.path) : reviewHref(target);
+    return [link.id, {original, href, parent: item.id}] as const;
+  })));
+  const hrefFor = (id: string): string => {
+    const item = byId.get(id);
+    return item ? reviewHref(item.target) : related.get(id)?.href ?? libraryHref();
   };
+  const actions: Pick<DesignLibraryProps, "onAddToPage"> = {};
+  if (onAddToPage) {
+    actions.onAddToPage = (id) => {
+      const item = byId.get(id);
+      if (item) onAddToPage(item.target);
+    };
+  }
+  const selected = inspection === null ? undefined : byId.get(inspection);
   const notices = [
     state.refresh === "failed" ? (
       <Alert key="refresh" variant="warning">
@@ -137,26 +154,49 @@ export function DesignLibraryScreen({projects}: {readonly projects: readonly Pro
     <div style={phone ? phoneScreenStyle : screenStyle}>
       <DesignLibrary
         collapsed={[...view.collapsed]}
-        description="Every design gallery across all projects, following each artifact’s current version."
+        description="Find previews across projects and open the exact version shown."
         dockTop={phone ? phoneAppBarHeight : 0}
         documentScroll={phone}
         focusPath={view.focusPath}
         groupBy={view.groupBy}
-        hrefFor={(id) => exactHref(id) ?? libraryHref()}
-        items={libraryItems(library.sources, media)}
+        hrefFor={hrefFor}
+        items={filterRecords(records, view)}
         key={`${libraryViewKey}:${library.loadedAt.getTime()}`}
-        notice={notices.length === 0 ? undefined : <>{notices}</>}
+        notice={<>{notices}
+          <LibraryOptions items={records} phone={phone} principalId={principalId} view={view}
+            onChange={(patch) => update(patch, true)} />
+        </>}
+        onClearFilters={() => update(clearAdditional, true)}
+        {...actions}
+        renderItemActions={(tile) => {
+          const item = byId.get(tile.id ?? "");
+          if (!item) return null;
+          return (
+            <div style={{display: "flex", gap: 6, padding: 4, flexWrap: "wrap", flexShrink: 0}}>
+              <Button variant="ghost" size="sm" title={"Inspect " + item.title} onClick={() => inspect(item.id)}>Details{item.unresolvedCount ? " · " + item.unresolvedCount + " open" : ""}</Button>
+              {item.reusable && onUseTemplate &&
+                <Button size="sm" variant="ghost" onClick={() => onUseTemplate(item.target)}>Use template</Button>}
+              {view.view === "grid" && item.related?.filter((link) => link.role === "original" || link.role === "pdf").map((link) =>
+                <Button key={link.path} size="sm" variant="link" href={hrefFor(link.id ?? link.path)}>
+                  {link.role === "pdf" ? "Open PDF" : "Download original"}
+                </Button>)}
+            </div>
+          );
+        }}
         now={Date.now()}
         onAnnounce={announce}
         onCollapsedChange={(collapsed) => update({collapsed}, true)}
         onGroupByChange={(groupBy) => update({groupBy}, true)}
         onOpen={(id) => {
-          const href = exactHref(id);
-          if (href === null) return;
-          update({focusPath: id}, false);
+          const href = hrefFor(id);
+          if (related.get(id)?.original) {
+            window.location.assign(href);
+            return;
+          }
+          update({focusPath: related.get(id)?.parent ?? id}, false);
           navigateReview(href);
         }}
-        onProjectsChange={(selected) => update({projects: selected}, true)}
+        onProjectsChange={(projectsToShow) => update({projects: projectsToShow}, true)}
         onQueryChange={(query) => update({query}, true)}
         onRefresh={refresh}
         onScroll={(scrollTop) => update({scrollTop}, false)}
@@ -174,6 +214,13 @@ export function DesignLibraryScreen({projects}: {readonly projects: readonly Pro
         types={[...view.types]}
         view={view.view}
       />
+      {selected && <LibraryInspector item={selected} key={selected.target.versionId} hrefFor={hrefFor}
+        onClose={() => inspect(null)}
+        onReference={(reference) => {
+          inspect(null);
+          update({...initialLibraryViewState, view: view.view, references: [reference]}, true);
+          announce("Showing previews linked to " + reference);
+        }} />}
     </div>
   );
 }

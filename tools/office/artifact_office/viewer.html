@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>$css</style>
+</head>
+<body class="$kind" data-default="$default" data-unit="$unit">
+<header>
+  <div class="title"><strong>$title</strong><small>$candidate</small></div>
+  <div class="tools">
+    <input id="query" type="search" maxlength="150" aria-label="Search text" placeholder="Find in $kind">
+    <button id="find">Find</button>
+    <span id="count" role="status"></span>
+  </div>
+  <button id="options" aria-expanded="false" aria-controls="panel">Options</button>
+  <aside id="panel" hidden aria-label="Viewer options">
+    $controls $links
+    <small>$warnings</small>
+    <button id="close">Close</button>
+  </aside>
+</header>
+<noscript>$links <p>JavaScript is disabled. All available text is shown below.</p></noscript>
+<div id="workspace">
+  <nav aria-label="$unit navigation">$tabs</nav>
+  <div id="formula">
+    <input id="range" aria-label="Cell or range" placeholder="A1:B4" maxlength="24" autocapitalize="characters">
+    <span>ƒx</span><input id="value" aria-label="Formula or saved value" readonly>
+    <small>Saved values</small>
+  </div>
+  <main tabindex="0" aria-label="$title">$sections</main>
+</div>
+<div id="notice" hidden role="alert"></div>
+<footer aria-label="Viewer controls">
+  <button id="prev" aria-label="Previous $unit">‹</button>
+  <span id="position" aria-live="polite"></span>
+  <button id="next" aria-label="Next $unit">›</button>
+  <button id="less" aria-label="Zoom out">−</button>
+  <button id="zoom" title="Reset to 100%">100%</button>
+  <button id="more" aria-label="Zoom in">+</button>
+  <select id="fit" aria-label="Fit">
+    <option value="page">Fit $unit</option><option value="width">Fit width</option>
+    <option value="custom">Manual</option>
+  </select>
+  <button id="exit">Exit</button>
+</footer>
+<script>$script</script>
+</body>
+</html>

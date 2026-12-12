@@ -575,6 +575,7 @@ export class ArtifactRepositoryFailure extends Schema.TaggedError<ArtifactReposi
       "listAgentDispatches",
       "listArtifactActions",
       "libraryPageDates",
+      "reviewSets",
       "listArtifacts",
       "listCommentReplies",
       "listCommentThreads",

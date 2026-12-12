@@ -1,4 +1,4 @@
-import {createHash} from "node:crypto";
+import {createHash, randomUUID} from "node:crypto";
 import {fileURLToPath} from "node:url";
 
 import {describe, expect, it} from "vitest";
@@ -99,6 +99,34 @@ async function commitPages(
 }
 
 describe("D1 library dates", () => {
+  it("DSN-017: D1 isolates installations and guards immutable revision history", async () => {
+    const proxy = await openLocalD1();
+    const binding = proxy.env.ARTIFACT_SERVER_D1_DATABASE;
+    try {
+      await migrateD1(binding, "reviews");
+      const repository = createD1ArtifactRepository(binding, "reviews");
+      const otherInstallation = createD1ArtifactRepository(binding, "other");
+      const record = {
+        id: randomUUID(), owner: "owner", author: "owner", revision: 1, requestId: randomUUID(),
+        frozen: true, createdAt: "2026-12-12T00:00:00.000Z",
+        draft: {title: "Visit", reviewer: "", summary: "", questions: "", defaultPageId: "intro", readers: ["reader"],
+          editors: [], pages: [{id: "intro", title: "Start", notes: [], placements: []}]},
+      };
+      expect(await repository.appendReview(record)).toBe(true);
+      expect(await repository.appendReview({...record, requestId: randomUUID()})).toBe(false);
+      expect(await repository.reviewHeads("reader")).toEqual([record]);
+      expect(await repository.reviewHeads("other")).toEqual([]);
+      const next = {...record, revision: 2, requestId: randomUUID(), draft: {...record.draft, readers: []}};
+      expect(await repository.appendReview(next)).toBe(true);
+      expect(await repository.reviewAt(record.id)).toEqual(next);
+      expect(await repository.reviewAt(record.id, 1)).toEqual(record);
+      expect(await repository.reviewHeads("reader")).toEqual([]);
+      expect(await otherInstallation.reviewAt(record.id)).toBeNull();
+    } finally {
+      await proxy.dispose();
+    }
+  });
+
   it("foundation: D1 page dates follow creation, change, and re-add", async () => {
     const proxy = await openLocalD1();
     const binding = proxy.env.ARTIFACT_SERVER_D1_DATABASE;

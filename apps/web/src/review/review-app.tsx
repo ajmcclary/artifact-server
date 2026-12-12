@@ -61,6 +61,7 @@ import {useShellLayout} from "@/shell/shell-layout-context";
 import {LoadingGate, SignInGate, UnavailableGate} from "@/shell/gates";
 import {useReviewComments} from "./review-comments.tsx";
 import {
+  navigateReview,
   parseReviewRoute,
   readReviewLocation,
   REVIEW_LOCATION_EVENT,
@@ -71,6 +72,10 @@ import {
 } from "./review-routes.ts";
 import {replaceHistoryEntry} from "./review-history.ts";
 import {EmptyProjectCanvas} from "./settings/empty-project.tsx";
+import {AddToReview, Collection} from "./sets/collection.tsx";
+import {OpenReview} from "./sets/editor.tsx";
+import {copyLayout, createReview, link} from "./sets/reviews.ts";
+import type {LibraryTarget} from "./library/design-library.ts";
 import {DesignLibraryScreen} from "./library/design-library-screen.tsx";
 import {invalidateDesignLibrary} from "./library/use-design-library.ts";
 import {ProjectsScreen} from "./projects/projects-screen.tsx";
@@ -224,6 +229,9 @@ export function ReviewApp() {
   >("loading");
   const [error, setError] = useState<Error | null>(null);
   const [locationHref, setLocationHref] = useState(readDocumentHref);
+  const [addition, add] = useState<{target: LibraryTarget; template: boolean} | null>(null);
+  const query = new URL(locationHref, window.location.origin).searchParams;
+  const reviewId = query.get("sets");
   // The retired projects list routes (and bare settings) replace themselves with Activity or Projects.
   const {replaceWith, route} = useMemo(
     () => canonicalReviewRoute(parseReviewRoute(new URL(locationHref, window.location.origin))),
@@ -341,7 +349,14 @@ export function ReviewApp() {
           session={session}
         />
       ) : route.kind === "library" ? (
-        <DesignLibraryScreen projects={projects} />
+        reviewId === "all" ? <Collection /> : reviewId !== null
+          ? <OpenReview key={session.principal.id + reviewId + query.get("revision")} query={query} principal={session.principal.id} />
+          : <>
+            <DesignLibraryScreen principalId={session.principal.id} projects={projects}
+              onAddToPage={(target) => add({target, template: false})}
+              onUseTemplate={(target) => add({target, template: true})} />
+            {addition && <AddToReview {...addition} close={() => add(null)} />}
+          </>
       ) : (
         <ArtifactReview
           canInvite={accessContextRef.current?.accessMode === "private_team"
@@ -409,6 +424,7 @@ function ProjectReview({
   const [selectedPath, setSelectedPath] = useState<string | null>(
     initialLocation.path,
   );
+  const [pendingPlacement, choosePlacement] = useState<{path: string; scenarioId: string} | null>(null);
   const selectedArtifactRef = useRef(selectedArtifactId);
   selectedArtifactRef.current = selectedArtifactId;
   const record = useArtifactRecord({
@@ -665,7 +681,16 @@ function ProjectReview({
     announce,
     artifactId: selectedArtifactId,
     focusMode,
-    onNavigate: (path) => selectManifestPath(path),
+    onNavigate: (path, scenarioId) => {
+      choosePlacement(path !== null && scenarioId ? {path, scenarioId} : null);
+      selectManifestPath(path, scenarioId);
+    },
+    onCopyLayout: (layout) => {
+      if (selectedArtifactId === null || selectedVersion === null) return;
+      const draft = copyLayout(layout, {projectId, artifactId: selectedArtifactId, versionId: selectedVersion.version.id});
+      void createReview(draft).then((saved) => navigateReview(link(saved.id)))
+        .catch(() => setDetailError(new Error("Could not copy these pages. Check access and scenario references.")));
+    },
     phone,
     projectId,
     selectedPath,
@@ -683,11 +708,12 @@ function ProjectReview({
     setSelectedPath(null);
   }, []);
   /** Exact-page navigation; null returns to the version's entry (its gallery, when it has one). */
-  const selectManifestPath = (path: string | null): void => {
+  const selectManifestPath = (path: string | null, scenarioId?: string): void => {
     writeReviewHistory(workspaceHref({
       artifactId: selectedArtifactId,
       path,
       projectId,
+      scenarioId: scenarioId ?? null,
       threadId: null,
       versionId: selectedVersionId,
       view: focusMode ? "focus" : null,
@@ -1258,6 +1284,8 @@ function ProjectReview({
       projectId={projectId}
       versionId={selectedVersionId}
     >
+      {pendingPlacement && pendingPlacement.path === selectedPath && <PlacementScenarioFollower
+        scenarioId={pendingPlacement.scenarioId} done={() => choosePlacement(null)} />}
       <ThreadScenarioFollower
         revision={threadFocusRevision}
         selectedThreadId={comments.selectedThreadId}
@@ -1498,6 +1526,18 @@ function ProjectReview({
  * Focusing a conversation (a link to it, or "Show in the artifact") restores
  * the designed scenario its anchor was made in, once the page's views are known.
  */
+function PlacementScenarioFollower({scenarioId, done}: {readonly scenarioId: string; readonly done: () => void}) {
+  const {requestScenario, view, outcome} = useScenarioSession();
+  const announce = useAnnounce();
+  useEffect(() => {
+    if (outcome === null) return;
+    if (view?.scenarios.some((option) => option.scenarioId === scenarioId)) requestScenario(scenarioId);
+    else announce("This placement’s scenario is unavailable.");
+    done();
+  }, [announce, done, outcome, requestScenario, scenarioId, view]);
+  return null;
+}
+
 function ThreadScenarioFollower({revision, selectedThreadId, threads}: {
   readonly revision: number;
   readonly selectedThreadId: string | null;
@@ -1508,11 +1548,11 @@ function ThreadScenarioFollower({revision, selectedThreadId, threads}: {
   useEffect(() => {
     const view = scenario.view;
     if (revision === handledRef.current || view === null || selectedThreadId === null) return;
-    handledRef.current = revision;
     const thread = threads.find((candidate) => candidate.id === selectedThreadId);
     const parsed = reviewAnchorSchema.safeParse(thread?.anchor);
     const located = parsed.success ? parsed.data.view : undefined;
     if (located === undefined || located.viewId !== view.viewId) return;
+    handledRef.current = revision;
     if (located.scenarioId === scenario.onScreen.scenarioId && JSON.stringify(located.state.parameters ?? {}) === JSON.stringify(scenario.parameters)) return;
     scenario.requestScenario(located.scenarioId, located.state.parameters);
   }, [revision, scenario, selectedThreadId, threads]);

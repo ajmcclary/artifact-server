@@ -1,3 +1,4 @@
+import {isOfficeView, officeLocation} from "./scenario-office.ts";
 import type {ReviewView, ViewsOutcome} from "../../api/views.ts";
 import type {PageMessage, PageProps, PageRegion, PageState} from "../../review-frame/page-protocol.ts";
 import type {
@@ -42,6 +43,11 @@ export function restorePropsFor(
 ): PageProps | null {
   const scenario = view.scenarios.find((candidate) => candidate.scenarioId === scenarioId);
   if (scenario === undefined) return null;
+  if (isOfficeView(view)) {
+    if (scenario.props["partId"] !== scenarioId || view.scenarios.filter(item => item.scenarioId === scenarioId).length !== 1) return null;
+    if (Object.keys(parameters).length === 0) return {partId: scenarioId};
+    return parameters["partId"] === scenarioId ? officeLocation(view, parameters) : null;
+  }
   const parameterProps = view.parameters.flatMap((parameter) => {
     const chosen = parameters[parameter.name] ?? parameter.default;
     const option = parameter.values.find((candidate) => candidate.value === chosen)
@@ -53,6 +59,7 @@ export function restorePropsFor(
 
 /** Every prop name the view declares, scenario props first. */
 export function captureProps(view: ReviewView): readonly string[] {
+  if (isOfficeView(view)) return ["partId", "range", "edition", "zoom"];
   const names = new Set<string>();
   for (const scenario of view.scenarios) for (const name of Object.keys(scenario.props)) names.add(name);
   for (const parameter of view.parameters) names.add(parameter.prop);
@@ -61,6 +68,7 @@ export function captureProps(view: ReviewView): readonly string[] {
 
 /** Map captured prop values back to the view's declared parameter values. */
 export function parametersFromProps(view: ReviewView, props: PageProps) {
+  if (isOfficeView(view)) return officeLocation(view, props) ?? {};
   return Object.fromEntries(view.parameters.flatMap((parameter) => {
     const option = parameter.values.find((candidate) => candidate.propValue === props[parameter.prop]);
     return option === undefined ? [] : [[parameter.name, option.value] as const];
@@ -99,6 +107,10 @@ export function viewAnchorFrom(
   if (state === null || state.scenarioId === null) return undefined;
   const scenario = view.scenarios.find((candidate) => candidate.scenarioId === state.scenarioId);
   if (scenario === undefined) return undefined;
+  const parameters = isOfficeView(view)
+    ? officeLocation(view, state.props, capture?.region)
+    : parametersFromProps(view, state.props);
+  if (parameters === null || (isOfficeView(view) && parameters["partId"] !== scenario.scenarioId)) return undefined;
   const anchor: ViewAnchor = {
     scenarioId: scenario.scenarioId,
     scenarioLabel: sanitizeLabel(scenario.label, 200),
@@ -106,7 +118,7 @@ export function viewAnchorFrom(
     state: {
       direction: state.direction,
       locale: state.locale,
-      parameters: parametersFromProps(view, state.props),
+      parameters,
       theme: state.theme,
       viewport: state.viewport,
     },
@@ -115,7 +127,8 @@ export function viewAnchorFrom(
   };
   const region = capture?.region ?? null;
   if (region === null) return anchor;
-  const label = sanitizeLabel(region.label, 64);
+  const range = parameters["range"];
+  const label = sanitizeLabel(isOfficeView(view) && range !== undefined ? String(range) : region.label, 64);
   return label === ""
     ? {...anchor, regionId: region.regionId}
     : {...anchor, regionId: region.regionId, regionLabel: label};

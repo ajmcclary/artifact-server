@@ -78,6 +78,7 @@ const stateQueries: readonly NamedQuery[] = [
   {name: "installation_access_policy", sql: "SELECT * FROM installation_access_policy ORDER BY installation_id"},
   {name: "access_grants", sql: "SELECT * FROM access_grants ORDER BY installation_id, id"},
   {name: "share_links", sql: "SELECT * FROM share_links ORDER BY installation_id, id"},
+  {name: "review_revisions", sql: "SELECT * FROM review_revisions ORDER BY installation_id, set_id, revision"},
   {name: "guest_principals", sql: "SELECT * FROM guest_principals ORDER BY installation_id, id"},
   {name: "guest_sessions", sql: "SELECT * FROM guest_sessions ORDER BY installation_id, id"},
   {name: "git_history_provider_identity", sql: "SELECT * FROM git_history_provider_identity ORDER BY installation_id"},

@@ -111,7 +111,7 @@ function laterOf(left: string, right: string | null): string {
   return right !== null && right > left ? right : left;
 }
 
-function assembleGallery(gallery: ReadableGallery, dates: ReadonlyMap<string, LibraryPageDates>): LibraryGallery {
+function assembleGallery(gallery: ReadableGallery, dates: ReadonlyMap<string, LibraryPageDates>, canReadComments: boolean): LibraryGallery {
   const fallback = gallery.contribution.versionCreatedAt;
   return {
     artifactId: gallery.artifact.id,
@@ -120,16 +120,10 @@ function assembleGallery(gallery: ReadableGallery, dates: ReadonlyMap<string, Li
     items: gallery.contribution.reading.items.map((item): LibraryGalleryItem => {
       const dated = dates.get(`${gallery.artifact.id}\u001f${item.path}`);
       return {
-        activityAt: dated === undefined ? fallback : laterOf(dated.changedAt, dated.commentedAt),
+        activityAt: dated === undefined ? fallback : laterOf(dated.changedAt, canReadComments ? dated.commentedAt : null),
+        unresolvedCount: canReadComments ? dated?.unresolvedCount ?? 0 : undefined,
         createdAt: dated?.createdAt ?? fallback,
-        description: item.description,
-        kind: item.kind,
-        path: item.path,
-        related: item.related,
-        section: item.section,
-        thumbnailPath: item.thumbnailPath,
-        title: item.title,
-        viewport: item.viewport,
+        ...item,
       };
     }),
     projectId: gallery.project.id,
@@ -222,6 +216,10 @@ function makeLibraryCatalogService(
       if (contribution.kind === "gallery") galleries.push({artifact, contribution, project});
       else if (contribution.kind === "invalid") unreadable.push(artifact.name);
     }
+    const readableComments = new Set(yield* Effect.forEach(galleries, ({artifact}) =>
+      authorization.requireCommentRead(principal, {projectId: artifact.projectId, artifactId: artifact.id}).pipe(
+        Effect.as(artifact.id), Effect.orElseSucceed(() => null),
+      ), {concurrency: missReadConcurrency}));
     const dates = yield* dependencies.pageDates(galleries.map((gallery) => ({
       artifactId: gallery.artifact.id,
       currentVersionNumber: gallery.contribution.versionNumber,
@@ -234,7 +232,7 @@ function makeLibraryCatalogService(
         .toSorted((left, right) =>
           left.project.name.localeCompare(right.project.name)
           || left.artifact.name.localeCompare(right.artifact.name))
-        .map((gallery) => assembleGallery(gallery, datesByPage)),
+        .map((gallery) => assembleGallery(gallery, datesByPage, readableComments.has(gallery.artifact.id))),
       generatedAt: DateTime.formatIso(yield* dependencies.clock.now),
       truncated,
       unreadable: unreadable.toSorted((left, right) => left.localeCompare(right)),

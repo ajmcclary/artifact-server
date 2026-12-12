@@ -194,7 +194,7 @@ export function filterLibrary(items, query = '', types = [], projects = []) {
   const q = query.trim().toLocaleLowerCase();
   return items.filter((item) => (!types.length || types.includes(item.kind))
     && (!projects.length || projects.includes(item.project))
-    && `${item.title} ${item.description || ''} ${item.path} ${item.project || ''} ${item.gallery || ''} ${item.section || ''} ${galleryKind(item.kind).label} ${galleryKind(item.kind).singular}`
+    && `${item.title} ${item.description || ''} ${item.path} ${item.project || ''} ${item.gallery || ''} ${item.section || ''} ${item.references?.join(' ') || ''} ${galleryKind(item.kind).label} ${galleryKind(item.kind).singular}`
       .toLocaleLowerCase().includes(q));
 }
 
@@ -283,10 +283,11 @@ export function previewIndex(manifest) {
   if (manifest.entryPath !== catalogPath || !manifest.entries.some((item) => item.path === previewIndexPath)) return { status: 'absent' };
   const index = manifest.previewIndex;
   const invalid = (reason) => ({ status: 'invalid', reason });
-  if (!index || index.format !== 'artifact-server.preview-index') return invalid('The preview index does not match format version 2.');
-  if (index.version !== 1 && index.version !== 2) return invalid(`Preview index version ${index.version} is not supported by this Review.`);
+  if (!index || index.format !== 'artifact-server.preview-index') return invalid('The preview index format is invalid.');
+  if (![1, 2, 3].includes(index.version)) return invalid(`Preview index version ${index.version} is not supported by this Review.`);
   const byPath = new Map(manifest.entries.map((item) => [item.path, item]));
   const seen = new Set();
+  const ids = new Set();
   const items = [];
   for (const item of Array.isArray(index.items) ? index.items : []) {
     const page = byPath.get(item?.path);
@@ -294,17 +295,32 @@ export function previewIndex(manifest) {
     if (!galleryKinds.some((kind) => kind.id === item.kind)) return invalid(`The preview index does not match format version ${index.version}.`);
     if (seen.has(item.path)) return invalid('The preview index lists a page more than once.');
     seen.add(item.path);
+    const metadata = {};
+    if (index.version === 3) {
+      if (typeof item.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(item.id) || ids.has(item.id))
+        return invalid('The preview index needs unique, stable item IDs.');
+      ids.add(item.id);
+      const capabilities = item.capabilities ?? [];
+      const references = item.references ?? [];
+      if (!Array.isArray(capabilities) || capabilities.length > 6 || new Set(capabilities).size !== capabilities.length
+        || capabilities.some((value) => !['interactive', 'template', 'inspect', 'present', 'annotate', 'download'].includes(value))
+        || !Array.isArray(references) || references.length > 128 || references.some((value) =>
+          typeof value !== 'string' || !value.trim() || value.length > 160 || /[\p{Cc}\p{Cf}]/u.test(value)))
+        return invalid('The preview index contains invalid capabilities or references.');
+      Object.assign(metadata, { itemId: item.id, capabilities, references });
+    }
     const thumbnail = item.thumbnail && byPath.get(item.thumbnail.path);
     const links = new Set();
-    items.push({ kind: item.kind, section: item.section, title: item.title, description: item.description || '',
+    items.push({ ...metadata, kind: item.kind, section: item.section, title: item.title, description: item.description || '',
       path: item.path, viewport: item.viewport,
       thumbnailPath: thumbnail && essence(thumbnail.mediaType) === item.thumbnail.mediaType ? thumbnail.path : null,
       // Version 1 has no related links; links to files outside this exact version are dropped.
-      related: index.version === 2 && Array.isArray(item.related) ? item.related.filter((link) => {
-        if (!byPath.has(link.path) || links.has(link.path)) return false;
+      related: index.version >= 2 && Array.isArray(item.related) ? item.related.filter((link) => {
+        if (!byPath.has(link?.path) || links.has(link.path)) return false;
         links.add(link.path);
         return true;
-      }).map((link) => ({ title: link.title, path: link.path })) : [] });
+      }).map((link) => ({ title: link.title, path: link.path,
+        ...(index.version === 3 && ['original', 'pdf', 'guide', 'source'].includes(link.role) ? { role: link.role } : {}) })) : [] });
   }
   if (!items.length) return invalid(`The preview index does not match format version ${index.version}.`);
   return { status: 'ready', title: index.title, description: index.description || '', items };
@@ -366,7 +382,7 @@ function brandingFixture() {
     items.push(galleryItem(family.kind, category, name, path, family.width, family.height, description,
       [[`${name} (${family.format})`, native], [`${name} (PDF)`, pdf]], [13]));
   });
-  return { since: 1, title: 'ArkCase Branding', description: 'Brand guides, the Office template catalog and the arkcase.com website.',
+  return { since: 1, version: 3, title: 'ArkCase Branding', description: 'Brand guides, the Office template catalog and the arkcase.com website.',
     items, texts: {}, sizes, documents };
 }
 
@@ -449,7 +465,7 @@ const galleryFixtures = {
   branding: brandingFixture(),
   // An index this Review cannot read: the version falls back to its original catalog.
   unreadable: {
-    since: 1, title: 'Correspondence', description: '', version: 3,
+    since: 1, title: 'Correspondence', description: '', version: 4,
     items: [galleryItem('template', 'Letters', 'Letter', 'project/Letter.dc.html', 816, 1056, ''),
       galleryItem('template', 'Letters', 'Memo', 'project/Memo.dc.html', 816, 1056, '')],
     texts: {},
@@ -469,5 +485,11 @@ function galleryManifest(fixture, number) {
     officeDocuments: fixture.documents ? Object.fromEntries(Object.entries(fixture.documents).filter(([path]) => revision.has(path))) : undefined,
     previewIndex: indexed ? { format: 'artifact-server.preview-index', version: fixture.version || 2, origin: 'producer',
       title: fixture.title, description: fixture.description, cover: null,
-      items: items.map(({ revisions, ...preview }) => preview) } : undefined };
+      items: items.map(({ revisions, ...preview }, index) => {
+        if (fixture.version !== 3) return preview;
+        const document = fixture.documents?.[preview.path];
+        return { ...preview, id: document?.id ?? 'brand-' + index,
+          capabilities: document ? ['template', 'download', 'annotate'] : ['inspect', 'annotate'],
+          related: preview.related.map((link) => ({ ...link, role: link.path.endsWith('.pdf') ? 'pdf' : 'original' })) };
+      }) } : undefined };
 }
