@@ -14,9 +14,11 @@ import zipfile
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
-from .content import extract
+from .content import extract, printed_parts
 from .package import MAIN, MIB, Package, label, read_file
 from .viewer import render
+
+PRINTED_TEXT = "The text edition follows the printed pages. Reading order and table formatting can differ."
 
 VERSION = "1.0.0"
 
@@ -98,10 +100,24 @@ def companions(source, digest, folder, parts, kind):
     renderers = [label(info["renderer"], 180)]
     pages = source.parent / "pages.json"
     if kind == "spreadsheet" or not pages.exists():
-        return renderers, [], fonts
+        return renderers, [], fonts, None
     images = metadata(pages)
-    if images["pdfSha256"] != sha(pdf) or len(images["pages"]) != len(parts):
-        raise ValueError("Printed and semantic parts do not match")
+    printed = None
+    text = images.get("text")
+    if text is not None and (
+        not isinstance(text, list)
+        or len(text) != len(images["pages"])
+        or not all(isinstance(page, str) and len(page) <= 65_536 for page in text)
+    ):
+        raise ValueError("Printed text must hold one string per page")
+    if images["pdfSha256"] != sha(pdf):
+        raise ValueError("Printed pages do not match this PDF")
+    if len(images["pages"]) != len(parts):
+        # A document whose printed pages do not follow its explicit breaks may still be reviewed
+        # page by page, from the text its producer extracted for each printed page.
+        if kind != "document" or text is None or len(text) > 200:
+            raise ValueError("Printed and semantic parts do not match")
+        printed = printed_parts(text)
     paths = []
     for i, expected in enumerate(images["pages"], 1):
         name = f"page-{i:02d}.png"
@@ -111,7 +127,7 @@ def companions(source, digest, folder, parts, kind):
         (folder / name).write_bytes(data)
         paths.append(name)
     renderers.append(label(images["renderer"]))
-    return renderers, paths, fonts
+    return renderers, paths, fonts, printed
 
 
 def prepare(source, destination, branding):
@@ -156,8 +172,12 @@ def prepare(source, destination, branding):
     ]
     images = []
     fonts = []
+    printed = None
     if branding:
-        tools, images, fonts = companions(source, digest, folder, parts, kind)
+        tools, images, fonts, printed = companions(source, digest, folder, parts, kind)
+        if printed is not None:
+            parts, default = printed, 0
+            package.warnings.add(PRINTED_TEXT)
         renderers.extend(tools)
         related.append({"role": "pdf", "title": "Print edition", "path": f"{item_id}/print.pdf"})
     unit = {"document": "Page", "presentation": "Slide", "spreadsheet": "Sheet"}[kind]
@@ -200,7 +220,11 @@ def prepare(source, destination, branding):
         "sourceSha256": digest,
         "renderers": renderers,
         "outputs": outputs,
-        "fidelity": "semantic + supplementary print images" if images else "semantic",
+        "fidelity": (
+            "printed page text + supplementary print images"
+            if printed is not None
+            else "semantic + supplementary print images" if images else "semantic"
+        ),
         "fonts": {"pdfFonts": fonts, "substitution": "Not assessed"},
         "limitations": warnings,
         "acceptance": "unverified",

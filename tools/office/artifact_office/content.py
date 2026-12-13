@@ -101,6 +101,40 @@ def word(package):
     return pages, 0
 
 
+def letter_spaced(line):
+    tokens = line.split()
+    return len(tokens) >= 4 and sum(len(token) <= 2 for token in tokens) / len(tokens) > 0.5
+
+
+def capitals(line):
+    letters = [c for c in line if c.isalpha()]
+    return len(letters) > 3 and all(c.isupper() for c in letters)
+
+
+def page_name(lines):
+    """The line a printed page is named by.
+
+    Cover eyebrows such as "D O C U M E N T A T I O N" come out of a PDF letter-spaced, and running
+    heads such as "ARKCASE TRAINING GUIDES" repeat on every page. Neither names the page, so the
+    first line that is neither wins; a page with nothing else keeps its first line.
+    """
+    return next((line for line in lines if not letter_spaced(line) and not capitals(line)), lines[0] if lines else "")
+
+
+def printed_parts(pages):
+    """Parts that follow printed pages, from the text a trusted producer extracted for each page."""
+    parts = []
+    for number, text in enumerate(pages, 1):
+        lines = [" ".join(clean(line).split()) for line in text.splitlines() if clean(line).strip()]
+        name = page_name(lines)
+        title = label(f"Page {number}" + (f" · {name[:50]}" if name else ""))
+        body = "".join(
+            f'<p data-review-region="page-{number}.p-{n}">{escape(line)}</p>' for n, line in enumerate(lines, 1)
+        )
+        parts.append(Part(f"page-{number}", title, body or "<p>See print edition for this page.</p>"))
+    return parts
+
+
 def numeric_id(value):
     if not re.fullmatch("[1-9][0-9]{0,9}", value or ""):
         raise ValueError("Invalid sheet, slide or object ID")

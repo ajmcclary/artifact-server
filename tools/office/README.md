@@ -29,7 +29,7 @@ To install the optional standalone command in a virtual environment, use `python
 
 Use `--branding` only for trusted, locally generated Branding Center candidates. Keep each candidate in a separate folder. The helper reads the native build record, adjacent PDF and its build record, and the matching PNG thumbnail. It checks the native and print hashes and uses the stable recipe ID. If the adjacent HTML is present, it checks its build record and reads only the title. Do not publish the producer directory or its local build records.
 
-Optional supplementary Word and PowerPoint images are named `page-01.png`, `page-02.png`, etc. A producer-supplied `pages.json` must contain `pdfSha256`, `renderer`, and an ordered `pages` array of SHA-256 hex digests, one per semantic part. PDF build records may include `fonts` as a list of embedded font names. Supplementary rendering does not establish native Office or accessibility acceptance.
+Optional supplementary Word and PowerPoint images are named `page-01.png`, `page-02.png`, etc. A producer-supplied `pages.json` must contain `pdfSha256`, `renderer`, and an ordered `pages` array of SHA-256 hex digests, one per semantic part. A Word document whose printed pages do not follow its explicit breaks may instead list one digest per printed page with an ordered `text` array holding the text the producer extracted from each printed page. The text edition then follows the printed pages, and each page is named by its first line that is neither a letter-spaced eyebrow nor an all-capitals running head. Without `text`, a mismatch fails. PDF build records may include `fonts` as a list of embedded font names. Supplementary rendering does not establish native Office or accessibility acceptance.
 
 ## Boundaries
 

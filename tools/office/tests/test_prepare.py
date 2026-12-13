@@ -113,6 +113,54 @@ class PrepareTests(unittest.TestCase):
         view = json.loads((self.root / "out" / "artifactserver.views.json").read_text())["views"][0]
         self.assertEqual([s["label"] for s in view["scenarios"]], ["Page 1 · Training Guide"])
 
+    def branded(self, source, printed, text=None):
+        """Add trusted Branding Center companions whose printed pages differ from the Word sections."""
+        digest = lambda data: hashlib.sha256(data).hexdigest()
+        native = source.read_bytes()
+        pdf = b"%PDF-1.7\n% printed edition\n"
+        png = b"\x89PNG\r\n\x1a\n" + b"thumbnail"
+        source.with_suffix(".docx.build.json").write_text(json.dumps({
+            "sha256": digest(native), "kind": "generated-docx", "structure": {"passed": True},
+            "recipe": "word-training-guide-library", "tool_version": "1.1.0",
+            "recipe_input_sha256": "a" * 64, "template_version": "2.1.0",
+        }))
+        source.with_suffix(".pdf").write_bytes(pdf)
+        source.with_suffix(".pdf.build.json").write_text(json.dumps({
+            "kind": "supplementary-office-preview", "sha256": digest(pdf), "source_sha256": digest(native),
+            "renderer": "Test renderer",
+        }))
+        source.with_suffix(".png").write_bytes(png)
+        pages = []
+        for number in range(1, printed + 1):
+            image = b"\x89PNG\r\n\x1a\n" + f"page {number}".encode()
+            (source.parent / f"page-{number:02d}.png").write_bytes(image)
+            pages.append(digest(image))
+        record = {"pdfSha256": digest(pdf), "renderer": "Test pages", "pages": pages}
+        if text is not None:
+            record["text"] = text
+        (source.parent / "pages.json").write_text(json.dumps(record))
+        return source
+
+    def test_names_printed_pages_past_eyebrows_and_running_heads(self):
+        source = self.branded(self.document(), 2, [
+            "D O CU ME NTAT I O N  P RO G RA M\nTraining Guide\nTemplate Library",
+            "ARKCASE TRAINING GUIDES DEMO-HOW-001\nProcedure\nOpen the New menu & <save>.",
+        ])
+        result = self.invoke("--branding", source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = self.root / "out"
+        view = json.loads((out / "artifactserver.views.json").read_text())["views"][0]
+        self.assertEqual([s["label"] for s in view["scenarios"]], ["Page 1 · Training Guide", "Page 2 · Procedure"])
+        html = (out / "word-training-guide-library/index.html").read_text()
+        self.assertIn('data-review-region="page-2.p-3">Open the New menu &amp; &lt;save&gt;.</p>', html)
+        record = json.loads((out / "office-provenance.json").read_text())["items"][0]
+        self.assertEqual(record["fidelity"], "printed page text + supplementary print images")
+        self.assertIn("The text edition follows the printed pages.", " ".join(record["limitations"]))
+
+    def test_refuses_mismatched_printed_pages_without_their_text(self):
+        self.assertNotEqual(self.invoke("--branding", self.branded(self.document(), 2)).returncode, 0)
+        self.assertFalse((self.root / "out").exists())
+
     def invoke(self, *files, destination="out"):
         return subprocess.run(
             [sys.executable, "-I", "-B", HELPER, "--output", self.root / destination, *files],
@@ -157,6 +205,17 @@ class PrepareTests(unittest.TestCase):
         self.assertNotEqual(self.invoke(link).returncode, 0)
         self.assertNotEqual(self.invoke(self.deck(range(256, 457))).returncode, 0)
         self.assertFalse((self.root / "out").exists())
+
+
+class PageNameTests(unittest.TestCase):
+    def test_skips_letter_spaced_eyebrows_and_capital_running_heads(self):
+        sys.path.insert(0, str(HELPER.parent))
+        from artifact_office.content import page_name
+
+        self.assertEqual(page_name(["A R KC A S E T R A I N I N G", "ARKCASE GUIDES", "Walkthrough"]), "Walkthrough")
+        self.assertEqual(page_name(["APPENDIX"]), "APPENDIX")
+        self.assertEqual(page_name(["Budget at a glance", "Q3"]), "Budget at a glance")
+        self.assertEqual(page_name([]), "")
 
 
 if __name__ == "__main__":
