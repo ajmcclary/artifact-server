@@ -1,8 +1,8 @@
 {
   "arch": "arm64",
   "availableParallelism": 10,
-  "capturedAt": "2026-11-25T13:29:58.867Z",
-  "commit": "260dd69007693fcf222f2931910d937c571e67ed",
+  "capturedAt": "2026-12-13T18:11:36.784Z",
+  "commit": "c4925bdd0df0879549547e3b5e909156ad9e1f92",
   "cpu": "Apple M1 Max",
   "details": {
     "probe": "storage-shutdown",
