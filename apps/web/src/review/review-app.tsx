@@ -1280,7 +1280,9 @@ function ProjectReview({
       artifactId={selectedArtifactId}
       initialScenarioId={initialLocation.scenarioId ?? null}
       onSelectPath={setSelectedPath}
-      path={selectedPath ?? selectedVersion?.manifest.entryPath ?? null}
+      // An indexed gallery is its own landing surface. Resolving the raw
+      // entry alias here would navigate away again on Back to gallery.
+      path={galleryCanvas.gallery === null ? selectedPath ?? selectedVersion?.manifest.entryPath ?? null : null}
       projectId={projectId}
       versionId={selectedVersionId}
     >

@@ -8,7 +8,7 @@ import {
 import {localLogin, startBrowserFixture, stopBrowserFixture, type BrowserFixture} from "./browser-fixture.js";
 import {interactiveFrame} from "./review-helpers.js";
 
-async function publishPages({server, installation}: BrowserFixture, placedPath: string) {
+async function publishPages({server, installation}: BrowserFixture, placedPath: string, alias = false) {
   const item = {id: "search", kind: "prototype", title: "Search results", path: "search.html", description: "",
     thumbnail: null, section: "Claims", viewport: {width: 960, height: 720}, related: []};
   const index = {format: "artifact-server.preview-index", version: 3, title: "Claims", origin: "producer", description: "", cover: null, items: [item]};
@@ -22,7 +22,17 @@ async function publishPages({server, installation}: BrowserFixture, placedPath: 
     testSiteFile(JSON.stringify(index), "application/json", "artifact-server-previews/index.json"),
     testSiteFile(JSON.stringify(layout), "application/json", "artifactserver.layout.json"),
   ];
-  const upload = await createStagedUpload(server, installation, "search.html", files);
+  if (alias) {
+    files.push(testSiteFile(JSON.stringify({
+      format: "artifact-server.views", version: 1,
+      views: [{
+        aliases: ["other.html"], path: "search.html", viewId: "claims/search", label: "Search", interactive: true,
+        defaultScenarioId: "desktop", parameters: [], sourceRef: {path: "search.html"},
+        scenarios: [{scenarioId: "desktop", label: "Desktop", props: {platform: "desktop"}}],
+      }],
+    }), "application/json", "artifactserver.views.json"));
+  }
+  const upload = await createStagedUpload(server, installation, alias ? "other.html" : "search.html", files);
   await requireSuccessfulUploads(uploadEveryStagedFile(installation, upload.body, files));
   return (await commitStagedUpload(installation, upload.body, randomUUID(), {
     kind: "new_artifact", name: "Published layouts", accessSetting: "account_required",
@@ -112,6 +122,31 @@ test("DSN-014: copy a read-only canvas to a private draft, move it and retain th
     const target = new URL(url ?? "", page.url());
     expect(target.searchParams.get("version")).toBe(source.version.id);
     expect(target.searchParams.get("path")).toBe("search.html");
+  } finally {
+    await stopBrowserFixture(fixture);
+  }
+});
+
+test("DSN-014: a scenario alias resolves only inside a preview and cannot replace the gallery", async ({browser}) => {
+  const fixture = await startBrowserFixture(browser);
+  try {
+    const source = await publishPages(fixture, "search.html", true);
+    await localLogin(fixture);
+    const {page} = fixture;
+    const entry = new URL(source.links.review);
+    entry.searchParams.set("path", "other.html");
+    await page.goto(entry.toString());
+    await expect(page).toHaveURL(/path=search.html/u);
+    await page.getByRole("button", {name: "Back to gallery"}).click();
+    const pages = page.getByRole("combobox", {name: "Pages"});
+    await expect(pages).toHaveValue("main");
+    await page.getByRole("button", {name: "Previous layout page"}).click();
+    await expect(pages).toHaveValue("notes");
+    await page.goto(source.links.review);
+    await expect(pages).toHaveValue("main");
+    await page.getByRole("radio", {name: "Outline"}).click();
+    await expect(page.getByRole("list", {name: "Page outline"})).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
   } finally {
     await stopBrowserFixture(fixture);
   }
