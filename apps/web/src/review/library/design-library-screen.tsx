@@ -15,7 +15,9 @@ import {LibraryOptions, ReviewSetsButton} from "./library-options.tsx";
 import {LibraryInspector, reviewHref} from "./library-inspector.tsx";
 import {useDesignLibrary} from "./use-design-library.ts";
 
-const screenStyle = {display: "flex", flexDirection: "column", height: "100%", minHeight: 0} satisfies CSSProperties;
+const screenStyle = {display: "flex", flexDirection: "column", height: "100%", minHeight: 0, flex: "1 1 auto", minWidth: 0} satisfies CSSProperties;
+/** The results and the docked details pane share the row; the pane takes width, it never covers. */
+const dockStyle = {display: "flex", height: "100%", minHeight: 0} satisfies CSSProperties;
 /** A phone's page scrolls the document, under the fixed app bar. */
 const phoneScreenStyle = {display: "flex", flexDirection: "column"} satisfies CSSProperties;
 const phoneAppBarHeight = 52;
@@ -151,70 +153,72 @@ function ScopedLibrary({projects, principalId, onAddToPage, onUseTemplate}: Scre
     ) : null,
   ].filter((notice) => notice !== null);
   return (
-    <div style={phone ? phoneScreenStyle : screenStyle}>
-      <DesignLibrary
-        collapsed={[...view.collapsed]}
-        description="Find previews across projects and open the exact version shown."
-        dockTop={phone ? phoneAppBarHeight : 0}
-        documentScroll={phone}
-        focusPath={view.focusPath}
-        groupBy={view.groupBy}
-        hrefFor={hrefFor}
-        items={filterRecords(records, view)}
-        key={`${libraryViewKey}:${library.loadedAt.getTime()}`}
-        notice={<>{notices}
-          <LibraryOptions items={records} phone={phone} principalId={principalId} view={view}
-            onChange={(patch) => update(patch, true)} />
-        </>}
-        onClearFilters={() => update(clearAdditional, true)}
-        {...actions}
-        renderItemActions={(tile) => {
-          const item = byId.get(tile.id ?? "");
-          if (!item) return null;
-          return (
-            <div style={{display: "flex", gap: 6, padding: 4, flexWrap: "wrap", flexShrink: 0}}>
-              <Button variant="ghost" size="sm" title={"Inspect " + item.title} onClick={() => inspect(item.id)}>Details{item.unresolvedCount ? " · " + item.unresolvedCount + " open" : ""}</Button>
-              {item.reusable && onUseTemplate &&
-                <Button size="sm" variant="ghost" onClick={() => onUseTemplate(item.target)}>Use template</Button>}
-              {view.view === "grid" && item.related?.filter((link) => link.role === "original" || link.role === "pdf").map((link) =>
-                <Button key={link.path} size="sm" variant="link" href={hrefFor(link.id ?? link.path)}>
-                  {link.role === "pdf" ? "Open PDF" : "Download original"}
-                </Button>)}
-            </div>
-          );
-        }}
-        now={Date.now()}
-        onAnnounce={announce}
-        onCollapsedChange={(collapsed) => update({collapsed}, true)}
-        onGroupByChange={(groupBy) => update({groupBy}, true)}
-        onOpen={(id) => {
-          const href = hrefFor(id);
-          if (related.get(id)?.original) {
-            window.location.assign(href);
-            return;
-          }
-          update({focusPath: related.get(id)?.parent ?? id}, false);
-          navigateReview(href);
-        }}
-        onProjectsChange={(projectsToShow) => update({projects: projectsToShow}, true)}
-        onQueryChange={(query) => update({query}, true)}
-        onRefresh={refresh}
-        onScroll={(scrollTop) => update({scrollTop}, false)}
-        onSortChange={(sortBy, sortDir) => update({sortBy, sortDir}, true)}
-        onTypesChange={(types) => update({types}, true)}
-        onViewChange={(layout) => update({view: layout}, true)}
-        phone={phone}
-        projects={[...view.projects]}
-        query={view.query}
-        refreshedAt={usDateTime(library.loadedAt.getTime())}
-        scrollTop={view.scrollTop}
-        sortBy={view.sortBy}
-        sortDir={view.sortDir}
-        title="Library"
-        types={[...view.types]}
-        view={view.view}
-      />
-      {selected && <LibraryInspector item={selected} key={selected.target.versionId} hrefFor={hrefFor}
+    <div style={phone ? phoneScreenStyle : dockStyle}>
+      <div style={phone ? phoneScreenStyle : screenStyle}>
+        <DesignLibrary
+          collapsed={[...view.collapsed]}
+          description="Find previews across projects and open the exact version shown."
+          dockTop={phone ? phoneAppBarHeight : 0}
+          documentScroll={phone}
+          focusPath={view.focusPath}
+          groupBy={view.groupBy}
+          hrefFor={hrefFor}
+          items={filterRecords(records, view)}
+          key={`${libraryViewKey}:${library.loadedAt.getTime()}`}
+          notice={<>{notices}
+            <LibraryOptions items={records} phone={phone} principalId={principalId} view={view}
+              onChange={(patch) => update(patch, true)} />
+          </>}
+          onClearFilters={() => update(clearAdditional, true)}
+          {...actions}
+          renderItemActions={(tile) => {
+            const item = byId.get(tile.id ?? "");
+            if (!item) return null;
+            return (
+              <div style={{display: "flex", gap: 6, padding: 4, flexWrap: "wrap", flexShrink: 0}}>
+                <Button variant="ghost" size="sm" title={"Inspect " + item.title} onClick={() => inspect(item.id)}>Details{item.unresolvedCount ? " · " + item.unresolvedCount + " open" : ""}</Button>
+                {item.reusable && onUseTemplate &&
+                  <Button size="sm" variant="ghost" onClick={() => onUseTemplate(item.target)}>Use template</Button>}
+                {view.view === "grid" && item.related?.filter((link) => link.role === "original" || link.role === "pdf").map((link) =>
+                  <Button key={link.path} size="sm" variant="link" href={hrefFor(link.id ?? link.path)}>
+                    {link.role === "pdf" ? "Open PDF" : "Download original"}
+                  </Button>)}
+              </div>
+            );
+          }}
+          now={Date.now()}
+          onAnnounce={announce}
+          onCollapsedChange={(collapsed) => update({collapsed}, true)}
+          onGroupByChange={(groupBy) => update({groupBy}, true)}
+          onOpen={(id) => {
+            const href = hrefFor(id);
+            if (related.get(id)?.original) {
+              window.location.assign(href);
+              return;
+            }
+            update({focusPath: related.get(id)?.parent ?? id}, false);
+            navigateReview(href);
+          }}
+          onProjectsChange={(projectsToShow) => update({projects: projectsToShow}, true)}
+          onQueryChange={(query) => update({query}, true)}
+          onRefresh={refresh}
+          onScroll={(scrollTop) => update({scrollTop}, false)}
+          onSortChange={(sortBy, sortDir) => update({sortBy, sortDir}, true)}
+          onTypesChange={(types) => update({types}, true)}
+          onViewChange={(layout) => update({view: layout}, true)}
+          phone={phone}
+          projects={[...view.projects]}
+          query={view.query}
+          refreshedAt={usDateTime(library.loadedAt.getTime())}
+          scrollTop={view.scrollTop}
+          sortBy={view.sortBy}
+          sortDir={view.sortDir}
+          title="Library"
+          types={[...view.types]}
+          view={view.view}
+        />
+      </div>
+      {selected && <LibraryInspector item={selected} key={selected.target.versionId} hrefFor={hrefFor} phone={phone}
         onClose={() => inspect(null)}
         onReference={(reference) => {
           inspect(null);

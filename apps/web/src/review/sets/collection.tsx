@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {Button, Modal} from "@/arkcase";
+import {Alert, Breadcrumb, Button, Input, LinkRow, Modal, PageScaffold, Select, StatusPill} from "@/arkcase";
 
 import type {LibraryTarget} from "../library/design-library.ts";
 import {libraryHref, navigateReview} from "../review-routes.ts";
@@ -9,17 +9,24 @@ import "./sets.css";
 
 function useSummaries() {
   const [rows, setRows] = useState<Summary[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, show] = useState("");
   useEffect(() => {
     let active = true;
-    void sets.list().then((items) => active && setRows(items)).catch(() => show("Cannot load your review sets."));
+    void sets.list().then((items) => {
+      if (active) {
+        setRows(items);
+        setLoaded(true);
+      }
+      return items;
+    }).catch(() => show("Cannot load your review sets."));
     return () => {active = false;};
   }, []);
-  return {rows, error, show};
+  return {rows, loaded, error, show};
 }
 
 export function Collection() {
-  const {rows, error, show} = useSummaries();
+  const {rows, loaded, error, show} = useSummaries();
   const [busy, setBusy] = useState(false);
   async function create() {
     setBusy(true);
@@ -31,15 +38,23 @@ export function Collection() {
       setBusy(false);
     }
   }
-  return <section className="rs rs-collection">
-    <a href={libraryHref()}>‹ Library</a>
-    <header><h1>Review sets</h1><Button onClick={() => void create()} disabled={busy}>New review set</Button></header>
-    <p>Arrange exact versions on pages. Publish a revision when you’re ready for readers.</p>
-    {error && <p role="alert">{error}</p>}
-    {rows.map((row) => <a key={row.id} className="rs-row" href={link(row.id)}>
-      <strong>{row.title}</strong><span>{row.frozen ? "Published" : "Draft"} · Revision {row.revision}</span>
-    </a>)}
-  </section>;
+  return <div className="rs rs-collection">
+    <PageScaffold title="Review sets" count={rows.length || undefined} maxWidth={960}
+      actions={<Button size="sm" icon="bi-plus-lg" loading={busy} onClick={() => void create()}>New review set</Button>}>
+      <Breadcrumb items={[{label: "Library", href: libraryHref()}, "Review sets"]} />
+      <p className="rs-muted">Arrange exact versions on pages. Publish a revision when you’re ready for readers.</p>
+      {error && <Alert variant="danger">{error}</Alert>}
+      {loaded && rows.length === 0 && !error && <Alert variant="neutral" live="off" title="No review sets yet">
+        Choose “New review set”, or use “Add to page” on any Library preview.</Alert>}
+      {rows.length > 0 && <div className="rs-card" role="list" aria-label="Review sets">
+        {rows.map((row) => <div role="listitem" key={row.id}>
+          <LinkRow href={link(row.id)} icon="bi-collection" title={row.title} chevron
+            description={<span className="rs-count">Revision {row.revision}</span>}
+            actions={<StatusPill tone={row.frozen ? "success" : "neutral"} label={row.frozen ? "Published" : "Draft"} />} />
+        </div>)}
+      </div>}
+    </PageScaffold>
+  </div>;
 }
 
 export function AddToReview({target, template, close}: {
@@ -81,19 +96,22 @@ export function AddToReview({target, template, close}: {
       setBusy(false);
     }
   }
-  return <Modal title={template ? "Use template" : "Add to page"} subtitle={target.title} onClose={close}
-    footer={<Button disabled={busy || (!name.trim() && !record) || (!!selected && !record)} onClick={() => void add()}>
-      {template ? "Create draft" : "Add to page"}</Button>}>
-    <div className="rs rs-fields">
-      {template ? <p>This review draft keeps a link to the exact template version. The original stays unchanged.</p>
-        : <label>Review set<select value={selected} onChange={(event) => {
+  const blocked = !name.trim() && !record;
+  return <Modal title={template ? "Use template" : "Add to page"} subtitle={target.title} icon={template ? "bi-copy" : "bi-collection"}
+    size="sm" onClose={close} footerNote={template ? "The original template stays unchanged." : undefined}
+    primaryAction={{label: template ? "Create draft" : "Add to page", icon: "bi-plus-lg", onClick: () => void add(),
+      disabled: busy || blocked || (!!selected && !record)}}>
+    <div className="rs rs-read" style={{gap: 12}}>
+      {template ? <p className="rs-muted">This review draft keeps a link to the exact template version.</p>
+        : <Select label="Review set" value={selected} options={[{value: "", label: "New private set"},
+          ...rows.map((row) => ({value: row.id, label: row.title}))]} onChange={(event) => {
           choose(event.target.value); set(null); select(""); show("");
-        }}><option value="">New private set</option>
-          {rows.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}</select></label>}
-      {record ? <label>Page<select value={pageId} onChange={(event) => select(event.target.value)}>
-        {record.draft.pages.map((page) => <option key={page.id} value={page.id}>{page.title}</option>)}
-      </select></label> : <label>Review title<input value={name} maxLength={200} onChange={(event) => rename(event.target.value)} /></label>}
-      {error && <p role="alert">{error}</p>}
+        }} />}
+      {record ? <Select label="Page" value={pageId} options={record.draft.pages.map((page) => ({value: page.id, label: page.title}))}
+        onChange={(event) => select(event.target.value)} />
+        : <Input label="Review title" value={name} required {...(blocked ? {error: "Name the new review set."} : {})}
+          onChange={(event) => rename(event.target.value.slice(0, 200))} />}
+      {error && <Alert variant="warning" density="compact">{error}</Alert>}
     </div>
   </Modal>;
 }

@@ -67,7 +67,7 @@ test("DSN-016-B: nine kinds, scoped counts, saved views, typed originals and exa
     const previous = page.getByRole("link", {name: "Open earlier version"});
     await expect(previous).toHaveAttribute("href", new RegExp(initial.version.id, "u"));
     await expect(previous).toHaveAttribute("href", /path=document\.html/u);
-    await page.getByRole("button", {name: "component:Search"}).click();
+    await page.getByRole("button", {name: "Show previews using component:Search"}).click();
     await expect(tiles).toHaveCount(1);
     await expect(tiles).toHaveAttribute("href", /path=new-report\.html/u);
   } finally {

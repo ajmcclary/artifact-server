@@ -32,7 +32,8 @@ def word(package):
     def finish():
         if fragments:
             number = len(pages) + 1
-            title = f"Page {number}" + (f" · {headings[0]}" if headings else "")
+            name = min(headings)[2] if headings else None
+            title = f"Page {number}" + (f" · {name}" if name else "")
             pages.append(Part(f"page-{number}", label(title), "".join(fragments)))
             headings.clear()
             fragments.clear()
@@ -55,8 +56,10 @@ def word(package):
             tag = "h1"
         elif name.startswith("heading") or name == "coversectionlabel":
             tag = "h" + str(min(6, int(name[-1]) + 1) if name[-1:] in "12345" else 2)
-        if tag != "p":
-            headings.append(label(value, 55))
+        if tag != "p" and name != "coversectionlabel":
+            # A page is named by its most important heading: the title, then the highest level.
+            # Cover eyebrows (letter-spaced labels such as "DOCUMENTATION PROGRAM") never name it.
+            headings.append((int(tag[1]), len(headings), label(" ".join(value.split()), 55)))
         paragraph += 1
         region = f"page-{len(pages) + 1}.p-{paragraph}"
         return f'<{tag} data-review-region="{region}">{escape(value)}</{tag}>'

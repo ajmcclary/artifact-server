@@ -102,3 +102,21 @@ export function saveSelection(name: string, view: LibraryViewState): SavedView |
   const parsed = savedView.safeParse({name, selection: view});
   return parsed.success ? parsed.data : null;
 }
+
+/** Applied options first, then the most used, so the short menu list always shows what matters. */
+export function facetMenuOptions(options: readonly string[], counts: ReadonlyMap<string, number>, applied: readonly string[]): string[] {
+  return [...options].toSorted((left, right) =>
+    Number(applied.includes(right)) - Number(applied.includes(left)) ||
+    (counts.get(right) ?? 0) - (counts.get(left) ?? 0) || left.localeCompare(right));
+}
+
+/** Group `prefix:value` references under their prefix, in first-seen order. */
+export function referenceGroups(references: readonly string[]): {readonly group: string; readonly values: readonly string[]}[] {
+  const groups = new Map<string, string[]>();
+  for (const reference of references) {
+    const split = reference.indexOf(":");
+    const group = split > 0 ? reference.slice(0, split) : "";
+    groups.set(group, [...(groups.get(group) ?? []), reference]);
+  }
+  return [...groups].map(([group, values]) => ({group, values}));
+}

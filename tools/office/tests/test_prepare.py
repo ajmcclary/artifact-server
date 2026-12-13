@@ -72,6 +72,47 @@ class PrepareTests(unittest.TestCase):
             deck.writestr("ppt/notesSlides/notesSlide1.xml", "<notes>Internal presenter notes</notes>")
         return source
 
+    def document(self):
+        source = self.root / "Training guide.docx"
+        word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+        def paragraph(style, text):
+            return f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>'
+
+        with zipfile.ZipFile(source, "w") as document:
+            document.writestr(
+                "[Content_Types].xml",
+                (
+                    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-'
+                    'officedocument.wordprocessingml.document.main+xml"/></Types>'
+                ),
+            )
+            document.writestr(
+                "_rels/.rels",
+                (
+                    f'<Relationships xmlns="{PACKAGE}"><Relationship Id="main" Type="{OFFICE}/officeDocument" '
+                    'Target="word/document.xml"/></Relationships>'
+                ),
+            )
+            document.writestr(
+                "word/document.xml",
+                (
+                    f'<w:document xmlns:w="{word}"><w:body>'
+                    + paragraph("CoverSectionLabel", "D O CU ME NTAT I O N  P RO G RA M")
+                    + paragraph("Heading2", "Audience")
+                    + paragraph("Title", "Training   Guide")
+                    + "</w:body></w:document>"
+                ),
+            )
+        return source
+
+    def test_names_word_pages_by_title_not_cover_eyebrow(self):
+        result = self.invoke(self.document())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        view = json.loads((self.root / "out" / "artifactserver.views.json").read_text())["views"][0]
+        self.assertEqual([s["label"] for s in view["scenarios"]], ["Page 1 · Training Guide"])
+
     def invoke(self, *files, destination="out"):
         return subprocess.run(
             [sys.executable, "-I", "-B", HELPER, "--output", self.root / destination, *files],

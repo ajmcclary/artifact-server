@@ -5,7 +5,9 @@ import type {Version} from "@/api/client";
 
 import {previewKinds, type GalleryIndexItem} from "../workspace/preview-index.ts";
 import {libraryItems, type LibrarySource} from "./design-library.ts";
-import {clearAdditional, facetCounts, filterRecords, readViews, saveSelection, type LibraryViewState} from "./library-filters.ts";
+import {
+  clearAdditional, facetCounts, facetMenuOptions, filterRecords, readViews, referenceGroups, saveSelection, type LibraryViewState,
+} from "./library-filters.ts";
 import {previousItem, previousVersion} from "./library-comparison.ts";
 
 const fixtures: GalleryIndexItem[] = previewKinds.map((kind) => ({
@@ -73,4 +75,20 @@ describe("Library review filters", () => {
 const revision = (number: number): Version => ({
   number, id: String(number), artifactId: "art", projectId: "prj", baseVersionId: null, state: "mainline",
   entryPath: "index.html", routingMode: "static", contentToken: "", createdAt: "", manifestDigest: "", publisherPrincipalId: "p",
+});
+
+describe("details and filter menu grouping", () => {
+  it("groups references under their prefix in first-seen order", () => {
+    expect(referenceGroups(["component:Button", "token:--text-body", "component:Alert", "bare"])).toEqual([
+      {group: "component", values: ["component:Button", "component:Alert"]},
+      {group: "token", values: ["token:--text-body"]},
+      {group: "", values: ["bare"]},
+    ]);
+  });
+
+  it("lists applied facet options first, then the most used, so a capped menu keeps them", () => {
+    const counts = new Map([["adoption:A", 1], ["adoption:B", 9], ["adoption:C", 4]]);
+    expect(facetMenuOptions(["adoption:A", "adoption:B", "adoption:C", "adoption:D"], counts, ["adoption:D"]))
+      .toEqual(["adoption:D", "adoption:B", "adoption:C", "adoption:A"]);
+  });
 });

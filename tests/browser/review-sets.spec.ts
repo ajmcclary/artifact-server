@@ -9,7 +9,7 @@ test("DSN-017: create, arrange, undo, publish and reopen a frozen review on a ph
     await page.goto(fixture.server.baseUrl + "/review/library?sets=all");
     const button = (name: string) => page.getByRole("button", {name, exact: true});
     await button("New review set").click();
-    await button("+ Add page").click();
+    await button("Add page").click();
     await page.getByLabel("Page name").fill("Decision");
     await button("Make default").click();
     await button("Note on page").click();

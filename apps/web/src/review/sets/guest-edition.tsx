@@ -1,6 +1,6 @@
 import {useState} from "react";
 
-import {Button, Modal} from "@/arkcase";
+import {Alert, Input, Modal, Textarea} from "@/arkcase";
 import type {ReviewRevision} from "./contract.ts";
 
 function plainText(value: string): string {
@@ -51,8 +51,8 @@ export function GuestEdition({record, close}: {
   readonly close: () => void;
 }) {
   if (!record.frozen) {
-    return <Modal title="Guest edition" onClose={close}>
-      <p>Publish a revision before preparing a guest handout.</p>
+    return <Modal title="Guest edition" icon="bi-file-earmark-text" size="sm" onClose={close}>
+      <Alert variant="info" live="off">Publish a revision before preparing a guest handout.</Alert>
     </Modal>;
   }
   return <HandoutEditor key={record.requestId} close={close} />;
@@ -64,23 +64,19 @@ function HandoutEditor({close}: {readonly close: () => void}) {
   const html = guestHandout(title, body);
   return <Modal title="Guest edition" size="lg" icon="bi-file-earmark-text" onClose={close}
     subtitle="Create an offline handout. Nothing is shared or saved to the server."
-    footer={<>
-      <Button variant="secondary" outline onClick={close}>Cancel</Button>
-      <Button disabled={!html} onClick={() => {if (html) downloadHandout(html);}}>Download HTML</Button>
-    </>}>
-    <div className="rs rs-fields">
-      <p>Write only what guests may see. The file includes only your text. Review titles, notes, links and attachments stay private.</p>
-      <label>Guest title<input autoComplete="off" maxLength={180} value={title}
-        onChange={event => setTitle(event.currentTarget.value)} /></label>
-      <label>Handout text<textarea maxLength={16_384} rows={5} value={body}
-        onChange={event => setBody(event.currentTarget.value)} /></label>
+    footerNote={html ? undefined : "Enter a title and handout text to download."}
+    primaryAction={{label: "Download HTML", icon: "bi-download", disabled: !html, onClick: () => {if (html) downloadHandout(html);}}}>
+    <div className="rs rs-read" style={{gap: 12}}>
+      <p className="rs-muted">Write only what guests may see. The file includes only your text. Review titles, notes, links and attachments stay private.</p>
+      <Input label="Guest title" autoComplete="off" value={title} onChange={event => setTitle(event.currentTarget.value.slice(0, 180))} />
+      <Textarea label="Handout text" rows={5} value={body} onChange={event => setBody(event.currentTarget.value.slice(0, 16_384))} />
       <strong>Guest preview</strong>
       {html === null ? <p>Enter a title and handout text to preview the file.</p> :
         <iframe title="Guest handout preview" sandbox="" referrerPolicy="no-referrer" srcDoc={html}
           style={{width: "100%", height: "min(32vh, 360px)", border: "1px solid var(--border-color, #aabbc8)"}} />}
-      <p>For controlled access, publish just this file as a separate private artifact. In Share, choose
+      <Alert variant="neutral" live="off" density="compact">For controlled access, publish just this file as a separate private artifact. In Share, choose
         <strong> This version</strong> and <strong>View only</strong>. Set an expiry and revoke the link when review ends.
-        Revoking a link cannot recall downloaded copies.</p>
+        Revoking a link cannot recall downloaded copies.</Alert>
     </div>
   </Modal>;
 }

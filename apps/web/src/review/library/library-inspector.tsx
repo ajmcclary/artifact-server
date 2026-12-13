@@ -1,12 +1,13 @@
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 
 import {api} from "@/api/client";
-import {Alert, Button, Modal} from "@/arkcase";
+import {Alert, Button, DataRef, Eyebrow, SectionHeading, SlideOver, Tag} from "@/arkcase";
 
 import {workspaceHref} from "../review-routes.ts";
 import {maximumPreviewIndexBytes, parsePreviewIndex, previewIndexEntry, previewIndexPath} from "../workspace/preview-index.ts";
 import type {LibraryRecord, LibraryTarget} from "./design-library.ts";
 import {compareOffice, type OfficeComparison} from "./office-comparison.ts";
+import {referenceGroups} from "./library-filters.ts";
 import {previousItem, previousVersion} from "./library-comparison.ts";
 
 export function reviewHref(target: LibraryTarget): string {
@@ -60,23 +61,47 @@ async function compareRevision(item: LibraryRecord): Promise<Revision | {readonl
   }
 }
 
+const groupLabels = {
+  adoption: "Component usage", component: "Components", owner: "Owner", requirement: "Requirements",
+  status: "Status", system: "Design system", token: "Tokens",
+} as const;
+
+function groupLabel(group: string): string {
+  const entry = Object.entries(groupLabels).find(([key]) => key === group);
+  return entry ? entry[1] : group || "Other";
+}
+
+function referenceLabel(reference: string): string {
+  const split = reference.indexOf(":");
+  return split > 0 ? reference.slice(split + 1) : reference;
+}
+
+const stack = {display: "flex", flexDirection: "column", gap: 8, minWidth: 0} as const;
+const chips = {display: "flex", gap: 6, flexWrap: "wrap"} as const;
+
 function Snapshot({label, revision}: {readonly label: string; readonly revision: Revision}) {
   const {target} = revision;
   return (
-    <section style={{minWidth: 0, flex: "1 1 280px", overflowWrap: "anywhere"}}>
-      <strong>{label}</strong>
-      <div>{target.path}</div>
-      <small>{target.versionId}</small>
+    <section aria-label={label} style={{...stack, overflowWrap: "anywhere"}}>
+      <Eyebrow as="h3">{label}</Eyebrow>
       {revision.thumbnailUrl
-        ? <img alt={target.title} src={revision.thumbnailUrl} style={{display: "block", objectFit: "contain", width: "100%", height: 210, marginBlock: 8}} />
-        : <p>No thumbnail available</p>}
-      <Button size="sm" variant="outline-primary" href={reviewHref(target)}>Open {label.toLowerCase()}</Button>
+        ? <img alt={target.title} src={revision.thumbnailUrl}
+          style={{display: "block", objectFit: "contain", width: "100%", height: 200, background: "var(--surface-canvas, #eef2f6)", border: "1px solid var(--border-color, #dee2e6)", borderRadius: "var(--radius-md, 5px)"}} />
+        : <p style={{margin: 0, color: "var(--text-secondary, #5a6268)"}}>No thumbnail available</p>}
+      <DataRef>{target.path}</DataRef>
+      <DataRef variant="plain">{target.versionId}</DataRef>
+      <div><Button size="sm" variant="outline-primary" href={reviewHref(target)}>Open {label.toLowerCase()}</Button></div>
     </section>
   );
 }
 
-export function LibraryInspector({item, onClose, onReference, hrefFor}: {
+/**
+ * The Library's details pane. It docks beside the results rather than over them, because
+ * its main job, the reference chips, filters the Library the reader keeps looking at.
+ */
+export function LibraryInspector({item, phone, onClose, onReference, hrefFor}: {
   readonly item: LibraryRecord;
+  readonly phone: boolean;
   readonly onClose: () => void;
   readonly onReference: (reference: string) => void;
   readonly hrefFor: (id: string) => string;
@@ -84,6 +109,14 @@ export function LibraryInspector({item, onClose, onReference, hrefFor}: {
   const [earlier, setEarlier] = useState<Revision | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    root.current?.querySelector<HTMLElement>("aside button")?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
   const compare = async () => {
     setBusy(true);
     setMessage("");
@@ -97,44 +130,63 @@ export function LibraryInspector({item, onClose, onReference, hrefFor}: {
       setBusy(false);
     }
   };
+  const removed = earlier?.references.filter((value) => !item.references.includes(value)) ?? [];
   return (
-    <Modal title={item.title} subtitle={item.project + " · " + item.gallery} size="lg" onClose={onClose}
-      footer={<Button size="sm" onClick={onClose}>Close</Button>}>
-      <div style={{display: "flex", flexWrap: "wrap", gap: 16}}>
-        {earlier && <Snapshot label="Earlier version" revision={earlier} />}
-        <Snapshot label="Selected version" revision={{...item, thumbnailUrl: item.thumbnailUrl}} />
-      </div>
-      {!earlier && <Button variant="ghost" size="sm" loading={busy} onClick={() => { void compare(); }}>Compare with previous</Button>}
-      {message && <Alert variant="info">{message}</Alert>}
-      {earlier?.office === null && <p>Structured comparison is unavailable for these previews.</p>}
-      {earlier?.office && <section style={{overflowWrap: "anywhere"}}>
-        <h3>{item.kind === "spreadsheet" ? "Changed cells and formulas" : "Slide order and titles"}</h3>
-        <p>Showing {earlier.office.rows.length} of {earlier.office.count} changes in the saved previews.</p>
-        {earlier.office.rows.map((row) => <div key={row.id} style={{paddingBlock: 6}}>
-          <strong>{row.label}</strong>
-          <div>Earlier · {row.before}</div>
-          <div>Selected · {row.after}</div>
-        </div>)}
-      </section>}
-      {item.related?.length ? <section>
-        <h3>Related files</h3>
-        {item.related.map((link) => <div key={link.path}>
-          <Button variant="link" size="sm" href={hrefFor(link.id ?? link.path)}>{link.title}</Button>
-        </div>)}
-      </section> : null}
-      <h3>Design impact and evidence</h3>
-      {item.references.length === 0 ? <p>No references were supplied for this version.</p>
-        : <p>Select a reference to find every accessible preview that uses it.</p>}
-      <div style={{display: "flex", gap: 6, flexWrap: "wrap"}}>
-        {item.references.map((reference) => (
-          <Button size="sm" variant="outline-secondary" key={reference} style={{whiteSpace: "normal", overflowWrap: "anywhere"}}
-            onClick={() => onReference(reference)}>
-            {earlier && !earlier.references.includes(reference) ? "Added · " : ""}{reference}
-          </Button>
-        ))}
-      </div>
-      {earlier?.references.filter((value) => !item.references.includes(value)).map((value) =>
-        <p key={value} style={{overflowWrap: "anywhere"}}>Removed · {value}</p>)}
-    </Modal>
+    <div ref={root} style={{display: "contents"}} onKeyDown={(event) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        onClose();
+      }
+    }}>
+      <SlideOver title={item.title} subtitle={item.project + " · " + item.gallery} closeLabel="Close details"
+        width={phone ? "100%" : 400} fullscreen={phone} onClose={onClose}>
+        <div style={{display: "grid", gridTemplateColumns: earlier ? "repeat(auto-fit, minmax(160px, 1fr))" : "1fr", gap: 12}}>
+          {earlier && <Snapshot label="Earlier version" revision={earlier} />}
+          <Snapshot label="Selected version" revision={{...item, thumbnailUrl: item.thumbnailUrl}} />
+        </div>
+        {!earlier && <div>
+          <Button variant="outline-secondary" size="sm" icon="bi-arrow-left-right" loading={busy}
+            onClick={() => { void compare(); }}>Compare with previous</Button>
+        </div>}
+        {message && <Alert variant="info">{message}</Alert>}
+        {earlier?.office === null && <Alert variant="info">Structured comparison is unavailable for these previews.</Alert>}
+        {earlier?.office && <section style={{...stack, overflowWrap: "anywhere"}}>
+          <SectionHeading level={3} size="sm" title={item.kind === "spreadsheet" ? "Changed cells and formulas" : "Slide order and titles"}
+            subtitle={`Showing ${earlier.office.rows.length} of ${earlier.office.count} changes in the saved previews.`} />
+          {earlier.office.rows.map((row) => <div key={row.id}>
+            <strong>{row.label}</strong>
+            <div>Earlier · {row.before}</div>
+            <div>Selected · {row.after}</div>
+          </div>)}
+        </section>}
+        {item.related?.length ? <section style={stack}>
+          <SectionHeading level={3} size="sm" title="Related files" />
+          {item.related.map((link) => <div key={link.path}>
+            <Button variant="link" flush size="sm" href={hrefFor(link.id ?? link.path)}>{link.title}</Button>
+          </div>)}
+        </section> : null}
+        <section style={stack}>
+          <SectionHeading level={3} size="sm" title="Design impact and evidence" count={item.references.length || undefined}
+            subtitle={item.references.length === 0 ? "No references were supplied for this version."
+              : "Select a reference to find every accessible preview that uses it."} />
+          {referenceGroups(item.references).map(({group, values}) => <div key={group} style={{...stack, gap: 4}}>
+            <Eyebrow as="h4">{groupLabel(group)}</Eyebrow>
+            <div style={chips}>
+              {values.map((reference) => {
+                const added = earlier !== null && !earlier.references.includes(reference);
+                return <Tag key={reference} size="sm" title={reference} aria-label={"Show previews using " + reference}
+                  {...(added ? {icon: "bi-plus-lg"} : {})} onClick={() => onReference(reference)}>
+                  {(added ? "Added · " : "") + referenceLabel(reference)}
+                </Tag>;
+              })}
+            </div>
+          </div>)}
+          {removed.length > 0 && <div style={{...stack, gap: 4}}>
+            <Eyebrow as="h4">Removed since the earlier version</Eyebrow>
+            <div style={chips}>{removed.map((value) => <Tag key={value} variant="dashed" title={value}>{value}</Tag>)}</div>
+          </div>}
+        </section>
+      </SlideOver>
+    </div>
   );
 }

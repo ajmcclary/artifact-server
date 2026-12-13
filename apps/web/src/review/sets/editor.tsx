@@ -1,12 +1,16 @@
 import {useEffect, useRef, useState} from "react";
 import {api, ApiError} from "@/api/client";
-import {Button} from "@/arkcase";
+import {
+  Alert, Breadcrumb, Button, DataRef, Disclosure, Input, SearchField, SectionHeading, SegmentedControl, Select,
+  SelectableRow, StatusPill, Textarea,
+} from "@/arkcase";
 import {libraryHref, navigateReview} from "../review-routes.ts";
 import {ReviewSetCanvas} from "../workspace/layout-canvas.tsx";
 import type {GalleryIndexItem} from "../workspace/preview-index.ts";
 import {reviewDraft, type ReviewRevision} from "./contract.ts";
 import {createReview, galleryOf, link, newPage, openSource, pageImages, sets, type Draft, type Page, type Tile} from "./reviews.ts";
 import {GuestEdition} from "./guest-edition.tsx";
+import "./sets.css";
 
 function shift(list: (Page | Tile)[], index: number, delta: number) {
   const next = index + delta;
@@ -14,6 +18,25 @@ function shift(list: (Page | Tile)[], index: number, delta: number) {
   const value = list.splice(index, 1)[0];
   if (value !== undefined) list.splice(next, 0, value);
 }
+
+const decisions = [
+  {value: "pending", label: "Pending"}, {value: "approved", label: "Approved"},
+  {value: "changes", label: "Request changes"}, {value: "deferred", label: "Deferred"},
+] as const;
+
+/** The decision as the same soft pill the rest of Review uses. */
+export function DecisionPill({decision}: {readonly decision: Tile["decision"]}) {
+  const tone = decision === "approved" ? "success" : decision === "changes" ? "danger" : decision === "deferred" ? "neutral" : "warning";
+  const label = decision === "changes" ? "Changes requested" : decisions.find((entry) => entry.value === decision)?.label ?? decision;
+  return <StatusPill tone={tone} label={label} />;
+}
+
+/** What a reader without edit rights sees in place of a field. */
+function ReadField({label, value}: {readonly label: string; readonly value: string}) {
+  return <div className="rs-read"><strong>{label}</strong><p>{value || "—"}</p></div>;
+}
+
+type Tone = "info" | "success" | "warning";
 
 function UpdatePin({tile, replace}: {readonly tile: Tile; readonly replace: ((next: Tile) => void) | null}) {
   const [next, setNext] = useState<Tile | null>(null);
@@ -38,7 +61,7 @@ function UpdatePin({tile, replace}: {readonly tile: Tile; readonly replace: ((ne
     void check().catch(() => {if (active) warn("Could not check for newer versions.");});
     return () => {active = false;};
   }, [source, tile]);
-  if (!next) return warning ? <p>{warning}</p> : null;
+  if (!next) return warning ? <Alert variant="warning" density="compact" live="off">{warning}</Alert> : null;
   async function compare(candidate: Tile) {
     try {
       const comparison = await api.comparison(source.projectId, source.artifactId, source.versionId, candidate.source.versionId);
@@ -48,12 +71,18 @@ function UpdatePin({tile, replace}: {readonly tile: Tile; readonly replace: ((ne
       warn("Comparison unavailable. The current pin is unchanged.");
     }
   }
-  return <div className="rs-notice"><strong>New version available</strong>
-    <button onClick={() => void compare(next)}>Compare</button>
-    {warning && <p>{warning}</p>}
-    {report && <><p>{report}</p><a href={openSource(next.source)} target="_blank" rel="noreferrer">View newer version</a>
-      {replace && <button onClick={() => replace(next)}>Replace and reset decision</button>}</>}
-  </div>;
+  return <Alert variant="info" density="compact" title="New version available">
+    <div className="rs-read">
+      {warning && <p>{warning}</p>}
+      {report && <p>{report}</p>}
+      <div className="rs-actions">
+        {!report && <Button size="sm" variant="outline-primary" icon="bi-arrow-left-right" onClick={() => void compare(next)}>Compare</Button>}
+        {report && <Button size="sm" variant="link" flush iconRight="bi-box-arrow-up-right" href={openSource(next.source)} target="_blank">
+          View newer version</Button>}
+        {report && replace && <Button size="sm" variant="outline-primary" onClick={() => replace(next)}>Replace and reset decision</Button>}
+      </div>
+    </div>
+  </Alert>;
 }
 
 function people(value: string) {
@@ -82,7 +111,8 @@ function Editor({initial, principal, initialPage, historical}: {
   }, [historical, initial.owner, principal]);
   const [canvas, showCanvas] = useState(false);
   const [filter, search] = useState("");
-  const [status, message] = useState("");
+  const [status, setStatus] = useState<{readonly text: string; readonly tone: Tone}>({text: "", tone: "info"});
+  const message = (text: string, tone: Tone = "info") => setStatus({text, tone});
   const [saving, wait] = useState(false);
   const [guest, showGuest] = useState(false);
   const [images, setImages] = useState(new Map<string, GalleryIndexItem>());
@@ -150,7 +180,7 @@ function Editor({initial, principal, initialPage, historical}: {
   async function save(freeze: boolean) {
     const parsed = reviewDraft.safeParse(draft);
     if (!parsed.success) {
-      message("Check " + parsed.error.issues[0]?.path.join(" › ") + " before saving.");
+      message("Check " + parsed.error.issues[0]?.path.join(" › ") + " before saving.", "warning");
       return;
     }
     wait(true);
@@ -162,13 +192,13 @@ function Editor({initial, principal, initialPage, historical}: {
       accept(saved);
       setDraft(saved.draft);
       undo([]); redo([]);
-      message(freeze ? "Revision published. Only authorized readers can open it." : "Draft saved.");
+      message(freeze ? "Revision published. Only authorized readers can open it." : "Draft saved.", "success");
       token.current = crypto.randomUUID();
     } catch (error) {
       setConflict(error instanceof ApiError && error.status === 409);
       message(error instanceof ApiError && error.status === 409
         ? "Someone saved a newer revision. Your edits are still here. Open the latest revision in another tab to reconcile them."
-        : "Save failed. Check access, source locations and input limits. Your edits are still here.");
+        : "Save failed. Check access, source locations and input limits. Your edits are still here.", "warning");
     } finally {
       wait(false);
     }
@@ -191,70 +221,99 @@ function Editor({initial, principal, initialPage, historical}: {
     setDraft(destination);
     token.current = crypto.randomUUID();
   }
-  return <section className="rs rs-editor">
-    <header>
-      <a href={link()}>‹ Review sets</a>
-      <strong>{draft.title}</strong><span>{dirty ? "Unsaved" : record.frozen ? "Published" : "Draft"} · r{record.revision}</span>
-      {writable && <>
-        <button disabled={!back.length || saving} onClick={() => travel(true)}>Undo</button>
-        <button disabled={!forward.length || saving} onClick={() => travel(false)}>Redo</button>
-        <button disabled={!editable || !dirty} onClick={() => void save(false)}>Save draft</button>
-        {owner && <Button disabled={!editable || (!dirty && record.frozen)} onClick={() => void save(true)}>Publish review</Button>}
-      </>}
-      {record.frozen && !dirty && <>
-        <button onClick={() => void navigator.clipboard.writeText(new URL(revisionUrl, location.origin).href)
-          .then(() => message("Revision link copied.")).catch(() => message("Copy the revision link from History."))}>Copy link</button>
-        {owner && <button onClick={() => showGuest(true)}>Guest edition</button>}
-      </>}
+  const copyLink = () => void navigator.clipboard.writeText(new URL(revisionUrl, location.origin).href)
+    .then(() => message("Revision link copied.", "success")).catch(() => message("Copy the revision link from History.", "warning"));
+  const state = dirty ? {tone: "warning", label: "Unsaved"} as const
+    : record.frozen ? {tone: "success", label: "Published"} as const : {tone: "neutral", label: "Draft"} as const;
+  const tileTitle = tile ? images.get(tile.id)?.title ?? tile.title : "";
+  return <section className="rs rs-editor" aria-label={"Review set " + draft.title}>
+    <div className="rs-band">
+      <SectionHeading level={1} size="lg" title={draft.title || "Untitled review"}
+        eyebrow={<Breadcrumb items={[{label: "Library", href: libraryHref()}, {label: "Review sets", href: link()}, draft.title || "Untitled review"]} />}
+        badge={<StatusPill tone={state.tone} label={state.label} />}
+        meta={<span className="rs-count">Revision {record.revision}</span>}>
+        {writable && <>
+          <Button size="sm" variant="ghost" icon="bi-arrow-counterclockwise" disabled={!back.length || saving} onClick={() => travel(true)}>Undo</Button>
+          <Button size="sm" variant="ghost" icon="bi-arrow-clockwise" disabled={!forward.length || saving} onClick={() => travel(false)}>Redo</Button>
+          <Button size="sm" variant="outline-primary" icon="bi-save" disabled={!editable || !dirty} loading={saving}
+            onClick={() => void save(false)}>Save draft</Button>
+          {owner && <Button size="sm" icon="bi-send" disabled={!editable || (!dirty && record.frozen)} onClick={() => void save(true)}>Publish review</Button>}
+        </>}
+        {record.frozen && !dirty && <>
+          <Button size="sm" variant="outline-secondary" icon="bi-link-45deg" onClick={copyLink}>Copy link</Button>
+          {owner && <Button size="sm" variant="outline-secondary" icon="bi-file-earmark-text" onClick={() => showGuest(true)}>Guest edition</Button>}
+        </>}
+      </SectionHeading>
       {guest && <GuestEdition record={record} close={() => showGuest(false)} />}
-    </header>
-    {status && <div className="rs-notice" role="status">{status} <a target="_blank" rel="noreferrer" href={link(record.id)}>Latest revision</a></div>}
-    {conflict && <button onClick={() => void createReview({...draft, editors: [], readers: []})
-      .then((copy) => navigateReview(link(copy.id))).catch(() => message("The copy could not be saved. Your edits are still here."))}>
-      Save edits as a new private set</button>}
+    </div>
+    {(status.text || conflict) && <div className="rs-alerts">
+      {status.text && <Alert variant={status.tone} density="compact" live="polite" onClose={() => message("")}
+        action={<Button size="sm" variant="link" flush iconRight="bi-box-arrow-up-right" href={link(record.id)} target="_blank">Latest revision</Button>}>
+        {status.text}</Alert>}
+      {conflict && <Alert variant="warning" density="compact" live="off" action={{
+        label: "Save edits as a new private set",
+        onClick: () => void createReview({...draft, editors: [], readers: []})
+          .then((copy) => navigateReview(link(copy.id))).catch(() => message("The copy could not be saved. Your edits are still here.", "warning")),
+      }}>Keep your edits by saving them as a copy you own.</Alert>}
+    </div>}
     <div className="rs-grid">
-      <aside className="rs-fields">
-        <h2>Pages</h2>
-        <input type="search" aria-label="Find page" placeholder="Find page" value={filter} onChange={(event) => search(event.target.value)} />
-        {draft.pages.filter((entry) => entry.title.toLowerCase().includes(filter.toLowerCase())).map((entry) =>
-          <button className="rs-row" key={entry.id} aria-pressed={entry.id === page.id} onClick={() => go(entry.id)}>
-            {entry.id === draft.defaultPageId ? "★ " : ""}{entry.title}<span>{entry.placements.length}</span></button>)}
+      <aside className="rs-pane" aria-label="Pages">
+        <SectionHeading level={2} size="sm" title="Pages" count={draft.pages.length} />
+        <SearchField aria-label="Find page" placeholder="Find page" value={filter} onChange={search} suggest={false} />
+        <div className="rs-rows">
+          {draft.pages.filter((entry) => entry.title.toLowerCase().includes(filter.toLowerCase())).map((entry) =>
+            <SelectableRow as="button" key={entry.id} selected={entry.id === page.id} onSelect={() => go(entry.id)} padding="8px 10px"
+>
+              <span className="rs-row">
+                {entry.id === draft.defaultPageId && <i className="bi bi-bookmark-check" aria-label="Default page" role="img" />}
+                <span className="rs-row-main">{entry.title}</span>
+                <span className="rs-count">{entry.placements.length}</span>
+              </span>
+            </SelectableRow>)}
+        </div>
         {editable && <>
-          <button onClick={() => edit((next) => {const added = newPage("Page " + (next.pages.length + 1));
-            next.pages.push(added); search(""); go(added.id);})}>+ Add page</button>
-          <label>Page name<input value={page.title} onChange={(event) => edit((_next, active) => {active.title = event.target.value;})} /></label>
-          <div className="rs-controls">
-            <button disabled={!currentPage} onClick={() => edit((next) => shift(next.pages, currentPage, -1))}>Earlier</button>
-            <button disabled={currentPage === draft.pages.length - 1} onClick={() => edit((next) => shift(next.pages, currentPage, 1))}>Later</button>
-            <button onClick={() => edit((next, active) => {
+          <Button size="sm" variant="outline-primary" icon="bi-plus-lg" onClick={() => edit((next) => {
+            const added = newPage("Page " + (next.pages.length + 1));
+            next.pages.push(added); search(""); go(added.id);
+          })}>Add page</Button>
+          <Input label="Page name" value={page.title} onChange={(event) => edit((_next, active) => {active.title = event.target.value;})} />
+          <div className="rs-actions">
+            <Button size="sm" variant="ghost" icon="bi-arrow-up" disabled={!currentPage} onClick={() => edit((next) => shift(next.pages, currentPage, -1))}>Earlier</Button>
+            <Button size="sm" variant="ghost" icon="bi-arrow-down" disabled={currentPage === draft.pages.length - 1}
+              onClick={() => edit((next) => shift(next.pages, currentPage, 1))}>Later</Button>
+            <Button size="sm" variant="ghost" icon="bi-copy" onClick={() => edit((next, active) => {
               const copy = {...structuredClone(active), id: crypto.randomUUID(), title: active.title + " copy"};
               next.pages.splice(currentPage + 1, 0, copy); go(copy.id);
-            })}>Duplicate</button>
-            <button onClick={() => edit((next) => {next.defaultPageId = page.id;})}>Make default</button>
+            })}>Duplicate</Button>
+            <Button size="sm" variant="ghost" icon="bi-bookmark-check" disabled={page.id === draft.defaultPageId}
+              onClick={() => edit((next) => {next.defaultPageId = page.id;})}>Make default</Button>
           </div>
         </>}
-        <details><summary>History</summary>
-          <a href={link(record.id)} target="_blank" rel="noreferrer">Latest</a>
-          {Array.from({length: Math.min(record.revision, 100)}, (_, i) =>
-            <a className="rs-row" key={i} target="_blank" rel="noreferrer" href={link(record.id, record.revision - i)}>Revision {record.revision - i}</a>)}
-        </details>
+        <Disclosure title="History" meta={record.revision === 1 ? "1 revision" : `${record.revision} revisions`} density="compact" inset={0}>
+          <div className="rs-rows">
+            <Button size="sm" variant="link" flush href={link(record.id)} target="_blank">Latest</Button>
+            {Array.from({length: Math.min(record.revision, 100)}, (_, i) =>
+              <Button size="sm" variant="link" flush key={i} target="_blank" href={link(record.id, record.revision - i)}>Revision {record.revision - i}</Button>)}
+          </div>
+        </Disclosure>
       </aside>
-      <main>
-        <div className="rs-controls">
-          <button aria-pressed={!canvas} onClick={() => showCanvas(false)}>Outline</button>
-          <button aria-pressed={canvas} onClick={() => showCanvas(true)}>Canvas</button>
-          <button disabled={step < 1} onClick={() => walk(step - 1)}>Previous</button>
-          <span>{step + 1} / {ids.length}</span>
-          <button disabled={step + 1 >= ids.length} onClick={() => walk(step + 1)}>Next</button>
+      <main className="rs-stage">
+        <div className="rs-toolbar" role="toolbar" aria-label="Page view">
+          <SegmentedControl label="Page view" size="sm" value={canvas ? "canvas" : "outline"} onChange={(id) => showCanvas(id === "canvas")}
+            options={[{id: "outline", label: "Outline", icon: "bi-list-ul"}, {id: "canvas", label: "Canvas", icon: "bi-grid"}]} />
+          <Button size="sm" variant="ghost" icon="bi-chevron-left" disabled={step < 1} onClick={() => walk(step - 1)}>Previous</Button>
+          <span className="rs-count" aria-live="polite">{step < 0 ? `${ids.length} placements` : `${step + 1} of ${ids.length}`}</span>
+          <Button size="sm" variant="ghost" iconRight="bi-chevron-right" disabled={step + 1 >= ids.length} onClick={() => walk(step + 1)}>Next</Button>
+          <span className="rs-spacer" />
           {editable && <>
-            <a href={libraryHref()} target="_blank" rel="noreferrer">+ From Library</a>
-            <button onClick={() => edit((_next, active) => {
+            <Button size="sm" variant="outline-primary" icon="bi-plus-lg" href={libraryHref()} target="_blank">From Library</Button>
+            <Button size="sm" variant="outline-secondary" icon="bi-chat-square-text" onClick={() => edit((_next, active) => {
               const id = crypto.randomUUID();
               active.notes.push({id, text: "Page note", w: 280, x: 0, y: -160 - active.notes.length * 160}); select(id);
-            })}>Note on page</button>
-            <button onClick={() => edit((_next, active) => {
+            })}>Note on page</Button>
+            <Button size="sm" variant="outline-secondary" icon="bi-grid-3x3-gap" onClick={() => edit((_next, active) => {
               active.placements.forEach((item, i) => Object.assign(item, {x: i % 3 * 400, y: Math.floor(i / 3) * 300, w: 360, h: 250}));
-            })}>Arrange</button>
+            })}>Arrange</Button>
           </>}
         </div>
         {canvas ? <ReviewSetCanvas key={page.id} boards={page.placements.map((item) => ({
@@ -262,71 +321,95 @@ function Editor({initial, principal, initialPage, historical}: {
           thumbnailUrl: images.get(item.id)?.thumbnailPath ?? null,
         }))} notes={page.notes} selectedId={selected} onSelect={select} onOpen={open} onMove={editable ? move : undefined} />
           : <div className="rs-list">
-            {!page.placements.length && <p>This page is empty. Use “Add to page” in the Library to place a preview here.</p>}
+            {!page.placements.length && <Alert variant="neutral" live="off" density="compact">
+              This page is empty. Use “Add to page” in the Library to place a preview here.</Alert>}
             {page.placements.map((item, i) => {
               const image = images.get(item.id);
-              return <button className="rs-row" key={item.id} aria-pressed={selected === item.id} onClick={() => select(item.id)}>
-                <span>{i + 1}</span>
-                {image?.thumbnailPath && <img src={image.thumbnailPath} alt="" loading="lazy" />}
-                <strong>{image?.title ?? item.title}<small>{item.section ?? image?.section} · {item.source.path}</small></strong>
-                <span>{item.decision}</span>
-              </button>;
+              return <SelectableRow as="button" className="rs-card" key={item.id} selected={selected === item.id} onSelect={() => select(item.id)}
+                padding="10px 14px">
+                <span className="rs-row">
+                  <span className="rs-index">{i + 1}</span>
+                  {image?.thumbnailPath ? <img className="rs-thumb" src={image.thumbnailPath} alt="" loading="lazy" /> : null}
+                  <span className="rs-row-main">
+                    <strong>{image?.title ?? item.title}</strong>
+                    <span className="rs-muted">{[item.section ?? image?.section, item.source.path].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <DecisionPill decision={item.decision} />
+                </span>
+              </SelectableRow>;
             })}
-            {page.notes.map((note) => <button key={note.id} className="rs-row" aria-pressed={note.id === selected}
-              onClick={() => select(note.id)}>Note · {note.text}</button>)}
+            {page.notes.map((note) => <SelectableRow as="button" className="rs-card" key={note.id} selected={note.id === selected}
+ onSelect={() => select(note.id)} padding="10px 14px">
+              <span className="rs-row"><i className="bi bi-chat-square-text" aria-hidden="true" /><span className="rs-row-main">Note · {note.text}</span></span>
+            </SelectableRow>)}
           </div>}
       </main>
-      <aside className="rs-fields">
-        {selectedNote && <label>Note on page<textarea readOnly={!editable} value={selectedNote.text} onChange={(event) =>
-          edit((_next, active) => {const note = active.notes.find((entry) => entry.id === selected); if (note) note.text = event.target.value;})} /></label>}
+      <aside className="rs-pane" aria-label="Inspector">
+        {selectedNote && (editable
+          ? <Textarea label="Note on page" rows={3} value={selectedNote.text} onChange={(event) =>
+            edit((_next, active) => {const note = active.notes.find((entry) => entry.id === selected); if (note) note.text = event.target.value;})} />
+          : <ReadField label="Note on page" value={selectedNote.text} />)}
         {tile && <>
-          <h2>{images.get(tile.id)?.title ?? tile.title}</h2><small>{tile.source.versionId}</small>
-          <a href={openSource(tile.source)} target="_blank" rel="noreferrer">Open and comment on source ↗</a>
-          {tile.template && <a href={openSource(tile.template)} target="_blank" rel="noreferrer">Original template ↗</a>}
+          <SectionHeading level={2} size="sm" title={tileTitle} badge={<DecisionPill decision={tile.decision} />} />
+          <DataRef variant="plain">{tile.source.versionId}</DataRef>
+          <div className="rs-actions">
+            <Button size="sm" variant="link" flush iconRight="bi-box-arrow-up-right" href={openSource(tile.source)} target="_blank">
+              Open and comment on source</Button>
+            {tile.template && <Button size="sm" variant="link" flush iconRight="bi-box-arrow-up-right" href={openSource(tile.template)} target="_blank">
+              Original template</Button>}
+          </div>
           <UpdatePin key={tile.id + tile.source.versionId} tile={tile} replace={editable ? changeTile : null} />
-          <label>Decision<select value={tile.decision} disabled={!editable} onChange={(event) => {
-            const decision = (["pending", "approved", "changes", "deferred"] as const).find((value) => value === event.target.value);
+          <Select label="Decision" value={tile.decision} disabled={!editable} options={[...decisions]} onChange={(event) => {
+            const decision = decisions.find((entry) => entry.value === event.target.value)?.value;
             if (decision) changeTile({decision});
-          }}><option value="pending">Pending</option><option value="approved">Approved</option>
-            <option value="changes">Request changes</option><option value="deferred">Deferred</option></select></label>
-          <label>Rationale<textarea readOnly={!editable} value={tile.rationale} onChange={(event) => changeTile({rationale: event.target.value})} /></label>
+          }} />
+          {editable ? <Textarea label="Rationale" rows={3} value={tile.rationale} onChange={(event) => changeTile({rationale: event.target.value})} />
+            : <ReadField label="Rationale" value={tile.rationale} />}
           {editable && <>
-            <div className="rs-controls">
-              <button onClick={() => edit((_next, active) => shift(active.placements, index, -1))}>Earlier</button>
-              <button onClick={() => edit((_next, active) => shift(active.placements, index, 1))}>Later</button>
-              <button onClick={() => edit((_next, active) => {active.placements.splice(index, 1); select(null);})}>Remove</button>
+            <div className="rs-actions">
+              <Button size="sm" variant="ghost" icon="bi-arrow-up" disabled={index < 1} onClick={() => edit((_next, active) => shift(active.placements, index, -1))}>Earlier</Button>
+              <Button size="sm" variant="ghost" icon="bi-arrow-down" disabled={index + 1 >= page.placements.length}
+                onClick={() => edit((_next, active) => shift(active.placements, index, 1))}>Later</Button>
+              <Button size="sm" variant="ghost" danger icon="bi-trash" onClick={() => edit((_next, active) => {active.placements.splice(index, 1); select(null);})}>Remove</Button>
             </div>
-            <label>Section<input value={tile.section ?? ""} onChange={(event) => changeTile({section: event.target.value || undefined})} /></label>
-            <label>Move to page<select value={page.id} onChange={(event) => edit((next, active) => {
-              const other = next.pages.find((entry) => entry.id === event.target.value);
-              if (!other) return;
-              active.placements.splice(index, 1);
-              other.placements.push({...tile, id: crypto.randomUUID()}); go(other.id);
-            })}>{draft.pages.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select></label>
-            <div className="rs-controls">{(["x", "y", "w", "h"] as const).map((key) =>
-              <label key={key}>{key.toUpperCase()}<input type="number" value={tile[key]} onChange={(event) =>
-                changeTile({[key]: Number(event.target.value)})} /></label>)}</div>
+            <Input label="Section" value={tile.section ?? ""} onChange={(event) => changeTile({section: event.target.value || undefined})} />
+            <Select label="Move to page" value={page.id} options={draft.pages.map((entry) => ({value: entry.id, label: entry.title}))}
+              onChange={(event) => edit((next, active) => {
+                const other = next.pages.find((entry) => entry.id === event.target.value);
+                if (!other) return;
+                active.placements.splice(index, 1);
+                other.placements.push({...tile, id: crypto.randomUUID()}); go(other.id);
+              })} />
+            <div className="rs-coords">{(["x", "y", "w", "h"] as const).map((key) =>
+              <Input key={key} type="number" size="sm" mono label={key.toUpperCase()} value={String(tile[key])} onChange={(event) =>
+                changeTile({[key]: Number(event.target.value)})} />)}</div>
           </>}
         </>}
-        <h2>Review brief</h2>
-        {(["title", "summary", "reviewer", "questions"] as const).map((key) => <label key={key}>{key[0]?.toUpperCase() + key.slice(1)}
-          <textarea readOnly={!editable} value={draft[key]} onChange={(event) => edit((next) => {next[key] = event.target.value;})} /></label>)}
-        {owner && editable && <details><summary>Audience</summary>
-          <p>Each member needs access to all sources. Readers can open published revisions only.</p>
-          {members.length ? members.map((member) => <label key={member.id}>{member.displayName}
-            <select value={draft.editors.includes(member.id) ? "editors" : draft.readers.includes(member.id) ? "readers" : "none"}
+        <SectionHeading level={2} size="sm" title="Review brief" />
+        {(["title", "summary", "reviewer", "questions"] as const).map((key) => {
+          const label = (key[0]?.toUpperCase() ?? "") + key.slice(1);
+          if (!editable) return <ReadField key={key} label={label} value={draft[key]} />;
+          return key === "title" || key === "reviewer"
+            ? <Input key={key} label={label} value={draft[key]} onChange={(event) => edit((next) => {next[key] = event.target.value;})} />
+            : <Textarea key={key} label={label} rows={3} value={draft[key]} onChange={(event) => edit((next) => {next[key] = event.target.value;})} />;
+        })}
+        {owner && editable && <Disclosure title="Audience" meta={`${draft.editors.length} editors · ${draft.readers.length} readers`} density="compact" inset={0}>
+          <div className="rs-rows" style={{gap: 10}}>
+            <p className="rs-muted">Each member needs access to all sources. Readers can open published revisions only.</p>
+            {members.length ? members.map((member) => <Select key={member.id} label={member.displayName} size="sm"
+              value={draft.editors.includes(member.id) ? "editors" : draft.readers.includes(member.id) ? "readers" : "none"}
+              options={[{value: "none", label: "No access"}, {value: "readers", label: "Reader"}, {value: "editors", label: "Editor"}]}
               onChange={(event) => edit((next) => {
                 const role = event.target.value;
                 next.editors = next.editors.filter((id) => id !== member.id);
                 next.readers = next.readers.filter((id) => id !== member.id);
                 if (role === "editors" || role === "readers") next[role].push(member.id);
-              })}><option value="none">No access</option><option value="readers">Reader</option>
-              <option value="editors">Editor</option></select>
-          </label>) : (["editors", "readers"] as const).map((role) => <label key={role}>{role} · member IDs
-            <textarea value={draft[role].join(",")} onChange={(event) => edit((next) => {
-              next[role] = event.target.value.split(",");
-            })} onBlur={(event) => edit((next) => {next[role] = people(event.target.value);})} /></label>)}
-        </details>}
+              })} />) : (["editors", "readers"] as const).map((role) => <Textarea key={role} rows={2}
+              label={(role === "editors" ? "Editors" : "Readers") + " · member IDs"} value={draft[role].join(",")}
+              onChange={(event) => edit((next) => {next[role] = event.target.value.split(",");})}
+              onBlur={(event) => edit((next) => {next[role] = people(event.target.value);})} />)}
+          </div>
+        </Disclosure>}
       </aside>
     </div>
   </section>;
@@ -350,8 +433,11 @@ export function OpenReview({query, principal}: {readonly query: URLSearchParams;
     void read();
     return () => {active = false;};
   }, [id, revision]);
-  if (!record) return <section className="rs rs-collection">{error ? <>
-    <p role="alert">This revision or one of its sources is unavailable.</p><a href={link()}>Review sets</a>
-    <button onClick={() => location.reload()}>Retry</button></> : "Loading review…"}</section>;
+  if (!record) return <section className="rs rs-editor" aria-busy={!error}><div className="rs-alerts">{error
+    ? <Alert variant="danger" title="Review unavailable" action={[
+      {label: "Retry", onClick: () => location.reload()},
+      {label: "Review sets", onClick: () => navigateReview(link()), variant: "link"},
+    ]}>This revision or one of its sources is unavailable.</Alert>
+    : <Alert variant="neutral" live="polite" density="compact">Loading review…</Alert>}</div></section>;
   return <Editor initial={record} principal={principal} initialPage={query.get("page")} historical={revision !== null} />;
 }
