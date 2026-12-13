@@ -7,44 +7,70 @@
 <style>$css</style>
 </head>
 <body class="$kind" data-default="$default" data-unit="$unit">
+<svg hidden aria-hidden="true">
+  <symbol id="i-rail" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M5.5 2.5v11"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></symbol>
+  <symbol id="i-less" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></symbol>
+  <symbol id="i-view" viewBox="0 0 16 16"><path d="M2 4h7m3 0h2M2 12h2m3 0h7M2 8h4m3 0h5"/><circle cx="10.5" cy="4" r="1.5"/><circle cx="5.5" cy="12" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></symbol>
+</svg>
 <header>
-  <div class="title"><strong>$title</strong><small>$candidate</small></div>
-  <div class="tools">
-    <input id="query" type="search" maxlength="150" aria-label="Search text" placeholder="Find in $kind">
-    <button id="find">Find</button>
-    <span id="count" role="status"></span>
-  </div>
-  <button id="options" aria-expanded="false" aria-controls="panel">Options</button>
-  <aside id="panel" hidden aria-label="Viewer options">
-    $controls $links
-    <small>$warnings</small>
-    <button id="close">Close</button>
-  </aside>
+  <div class="title"><strong>$title</strong><span class="pill">$candidate</span></div>
+  <div class="links">$links</div>
 </header>
 <noscript>$links <p>JavaScript is disabled. All available text is shown below.</p></noscript>
 <div id="workspace">
   <nav aria-label="$unit navigation">$tabs</nav>
-  <div id="formula">
-    <input id="range" aria-label="Cell or range" placeholder="A1:B4" maxlength="24" autocapitalize="characters">
-    <span>ƒx</span><input id="value" aria-label="Formula or saved value" readonly>
-    <small>Saved values</small>
+  <div id="column">
+    <div id="formula">
+      <input id="range" aria-label="Cell or range" placeholder="A1:B4" maxlength="24" autocapitalize="characters">
+      <span aria-hidden="true">fx</span><input id="value" aria-label="Formula or saved value" readonly>
+      <small>Saved values</small>
+    </div>
+    <main tabindex="0" aria-label="$title">$sections</main>
+    <div id="notice" hidden role="alert"></div>
+    <aside id="panel" hidden aria-label="View options">
+      <div class="find">
+        <label class="search"><svg><use href="#i-search"/></svg>
+          <input id="query" type="search" maxlength="150" aria-label="Search text" placeholder="Find in $kind"></label>
+        <button id="find" class="outline">Find</button>
+      </div>
+      <span id="count" role="status"></span>
+      <div class="options">$controls</div>
+      <div class="links">$links</div>
+      <small>$warnings</small>
+      <button id="close" class="ghost">Close</button>
+    </aside>
+    <div id="pill" role="toolbar" aria-label="Viewer controls">
+      <span class="group">
+        <button id="rail" class="icon" aria-pressed="false" aria-label="$unit thumbnails" title="$unit thumbnails"><svg><use href="#i-rail"/></svg></button>
+        $picker
+      </span>
+      <span class="group">
+        <button id="prev" class="icon" aria-label="Previous $unit" title="Previous $unit"><svg><use href="#i-prev"/></svg></button>
+        <span id="position" aria-live="polite"></span>
+        <button id="next" class="icon" aria-label="Next $unit" title="Next $unit"><svg><use href="#i-next"/></svg></button>
+      </span>
+      <span class="group zoom">
+        <button id="less" class="icon" aria-label="Zoom out" title="Zoom out"><svg><use href="#i-less"/></svg></button>
+        <button id="zoom" class="figure" title="Reset to 100%">100%</button>
+        <button id="more" class="icon" aria-label="Zoom in" title="Zoom in"><svg><use href="#i-more"/></svg></button>
+        <select id="fit" aria-label="Fit">
+          <option value="page">Fit $unit</option><option value="width">Fit width</option>
+          <option value="custom">Manual</option>
+        </select>
+      </span>
+      <span class="group">
+        <button id="options" class="icon" aria-expanded="false" aria-haspopup="true" aria-controls="panel" aria-label="View options" title="View options"><svg><use href="#i-view"/></svg></button>
+        <button id="exit" class="outline">Exit</button>
+      </span>
+    </div>
   </div>
-  <main tabindex="0" aria-label="$title">$sections</main>
 </div>
-<div id="notice" hidden role="alert"></div>
-<footer aria-label="Viewer controls">
-  <button id="prev" aria-label="Previous $unit">‹</button>
-  <span id="position" aria-live="polite"></span>
-  <button id="next" aria-label="Next $unit">›</button>
-  <button id="less" aria-label="Zoom out">−</button>
-  <button id="zoom" title="Reset to 100%">100%</button>
-  <button id="more" aria-label="Zoom in">+</button>
-  <select id="fit" aria-label="Fit">
-    <option value="page">Fit $unit</option><option value="width">Fit width</option>
-    <option value="custom">Manual</option>
-  </select>
-  <button id="exit">Exit</button>
-</footer>
 <script>$script</script>
 </body>
 </html>

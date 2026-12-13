@@ -7,6 +7,9 @@ const sheet = body.classList.contains("spreadsheet");
 const hasPrint = Boolean(byId("edition"));
 const fit = byId("fit");
 const range = byId("range");
+const part = byId("part");
+const pill = byId("pill");
+if (window.parent !== window) body.classList.add("embedded");
 let current = sections.find(node => node.dataset.reviewPart === body.dataset.default);
 let edition = hasPrint ? "print" : "text";
 let zoom = 100;
@@ -36,7 +39,11 @@ const notice = value => {
 const panel = open => {
   byId("panel").hidden = !open;
   byId("options").setAttribute("aria-expanded", String(open));
-  if (open) byId("panel").firstElementChild.focus();
+  if (open) byId("query").focus();
+};
+const rail = open => {
+  body.classList.toggle("rail", open);
+  byId("rail").setAttribute("aria-pressed", String(open));
 };
 function resize(amount) {
   if (Number.isFinite(amount)) {
@@ -66,7 +73,8 @@ function show(target, props = {}) {
   const index = sections.indexOf(target);
   for (const section of sections) section.hidden = section !== current;
   buttons.forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
-  buttons[index].scrollIntoView({block: "nearest", inline: "nearest"});
+  if (body.classList.contains("rail")) buttons[index].scrollIntoView({block: "nearest", inline: "nearest"});
+  if (part) part.value = target.dataset.reviewPart;
   if (hasPrint) {
     edition = props.edition ?? edition;
     current.querySelector(".text").hidden = edition === "print";
@@ -162,7 +170,9 @@ function toggle(button, name, inverted = false) {
 }
 if (sheet) {
   fit.value = "custom";
+  toggle("formulabar", "no-formula", true);
   toggle("grid", "no-grid", true);
+  part.addEventListener("change", () => go(sections.findIndex(node => node.dataset.reviewPart === part.value)));
   toggle("compact", "compact");
   range.addEventListener("keydown", event => {
     if (event.key === "Enter") enterRange();
@@ -186,7 +196,20 @@ if (sheet) {
     changed();
   });
 }
-buttons.forEach((button, i) => button.addEventListener("click", () => go(i)));
+buttons.forEach((button, i) => button.addEventListener("click", () => {
+  go(i);
+  if (window.innerWidth <= 720) rail(false);
+}));
+byId("rail").addEventListener("click", () => {rail(!body.classList.contains("rail")); resize()});
+let quiet = 0;
+main.addEventListener("scroll", () => {
+  pill.dataset.quiet = "true";
+  clearTimeout(quiet);
+  quiet = setTimeout(() => {delete pill.dataset.quiet}, 900);
+}, {passive: true});
+document.addEventListener("pointerdown", event => {
+  if (!byId("panel").hidden && !event.target.closest("#panel, #options")) panel(false);
+});
 byId("options").addEventListener("click", () => panel(byId("panel").hidden));
 byId("close").addEventListener("click", () => {panel(false); byId("options").focus()});
 byId("prev").addEventListener("click", () => step(-1));
@@ -207,12 +230,16 @@ byId("sort")?.addEventListener("click", () => {
   sorter(!body.classList.contains("sorting"));
   buttons[sections.indexOf(current)].focus();
 });
-byId("present")?.addEventListener("click", () => present(true));
+byId("present")?.addEventListener("click", () => {panel(false); present(true)});
 byId("exit").addEventListener("click", () => present(false));
 window.addEventListener("resize", () => resize());
 window.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    panel(false);
+    if (!byId("panel").hidden) {
+      panel(false);
+      byId("options").focus();
+      return;
+    }
     sorter(false);
     if (body.classList.contains("presenting")) present(false);
     return;

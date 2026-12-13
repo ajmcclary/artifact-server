@@ -1,115 +1,202 @@
+/* The published Office viewer. It is a self-contained page, so it cannot load the ArkCase React
+   components; it draws their geometry from the same token values instead: the floating Toolbar
+   pill, 30px IconButtons, the viewer-size Select, a Menu-style View panel, the soft StatusPill and
+   a warning Alert. Inside Review the host owns the title, picker and comments, so an embedded
+   viewer shows no header of its own. Paper and slides stay white. */
 :root {
-  font: 14px/1.45 system-ui, sans-serif;
-  color: #172b3e;
-  background: #e7edf2;
-  --ink: #073652;
-  --accent: #125ca6;
-  --line: #c5d2dd;
-  --pale: #ecf4ff;
+  --bs-primary: #0079a8;
+  --text-link-hover: #005a7d;
+  --text-navy: #073652;
+  --text-body: #212529;
+  --text-emphasis: #374151;
+  --text-secondary: #5a6268;
+  --text-data: #495057;
+  --border-color: #dee2e6;
+  --border-color-strong: #ced4da;
+  --list-divider: #e9ecef;
+  --surface-card: #ffffff;
+  --surface-secondary: #f8f9fa;
+  --surface-tertiary: #e9ecef;
+  --tint-primary-hover: rgba(0, 121, 168, .05);
+  --tint-primary-selected: rgba(0, 121, 168, .10);
+  --focus-ring-color: #0079a8;
+  --pill-neutral-bg: #e9ecef;
+  --pill-neutral-fg: #495057;
+  --pill-warning-bg: #fef3c7;
+  --pill-warning-fg: #92400e;
+  --radius-md: 5px;
+  --radius-pill: 10px;
+  --shadow-md: 0 4px 12px rgba(7, 54, 82, .12);
+  --shadow-lg: 0 4px 8px rgba(0, 0, 0, .06), 0 12px 32px rgba(0, 0, 0, .14);
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Source Serif 4", Georgia, serif;
+  --font-data: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 14px/1.45 var(--font-body);
+  color: var(--text-body);
+  background: var(--surface-tertiary);
 }
 * {box-sizing: border-box}
 body {margin: 0}
-[hidden], body:not(.ready) :is(header, nav, footer, #formula, .print), #formula, #exit {display: none !important}
-button, input, select, a {font: inherit; color: inherit; padding: 6px 10px; border-radius: 6px}
-input, select {min-width: 0; background: white; border: 1px solid var(--line)}
-button, a {cursor: pointer; background: transparent; border: 1px solid transparent; font-weight: 550}
-button:hover, a:hover, button[aria-pressed=true] {background: var(--pale); color: var(--accent)}
+[hidden], body:not(.ready) :is(header, nav, #pill, #panel, #formula, .print), #exit {display: none !important}
+
+/* Controls: Button and IconButton geometry. */
+button, input, select, a {font: inherit; color: inherit}
+button, a.outline {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; cursor: pointer;
+  font-weight: 500; font-size: 13px; color: var(--text-emphasis); text-decoration: none; white-space: nowrap;
+}
+button:hover:enabled, a.outline:hover {background: var(--tint-primary-hover); color: var(--text-link-hover)}
+button[aria-pressed=true], button[aria-expanded=true], button[aria-current=true] {background: var(--tint-primary-selected); color: var(--text-link-hover)}
 button:disabled {opacity: .45; cursor: default}
-:focus-visible {outline: 3px solid var(--accent); outline-offset: -3px}
-small {color: #475f72; font-size: 12px}
+.outline, a.outline {border-color: var(--border-color-strong); background: var(--surface-card)}
+.icon {width: 30px; padding: 0}
+svg {width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round}
+input, select {
+  height: 30px; min-width: 0; padding: 4px 10px; border: 1px solid var(--border-color-strong);
+  border-radius: var(--radius-md); background: var(--surface-card); font-size: 13px;
+}
+select {
+  appearance: none; padding-right: 28px; cursor: pointer;
+  background: var(--surface-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%235a6268' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center / 10px;
+}
+:focus-visible {outline: 2px solid var(--focus-ring-color); outline-offset: 2px}
+small {color: var(--text-secondary); font-size: 12px}
 .ready {height: 100dvh; display: flex; flex-direction: column; overflow: hidden}
-header, .tools, footer {display: flex; align-items: center; gap: 4px}
-header {flex-shrink: 0; padding: 9px 16px; background: white; border-bottom: 1px solid var(--line)}
-.title {display: grid; min-width: 0; margin-right: auto}
-.title strong {white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink)}
-.tools {min-width: 0}
-#count {font-size: 12px; white-space: nowrap}
-#panel {
-  z-index: 20; position: fixed; right: 12px; top: 61px; width: min(300px, 94vw); display: grid;
-  padding: 10px; background: white; box-shadow: 0 6px 28px #07365230; border: 1px solid var(--line);
-  border-radius: 10px; max-height: 80dvh; overflow: auto;
+
+/* Standalone header: SectionHeading title, StatusPill and the original downloads. */
+header {flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface-card); border-bottom: 1px solid var(--border-color)}
+.title {display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: auto}
+.title strong {font: 600 18px/1.25 var(--font-heading); color: var(--text-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.pill {
+  flex: none; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--pill-neutral-bg); color: var(--pill-neutral-fg);
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
 }
-#panel > * {text-align: left}
-#panel small {padding: 10px; border-top: 1px solid var(--line)}
+.links {display: flex; gap: 6px; flex-wrap: wrap}
+.embedded header, body:not(.embedded) #panel .links {display: none}
+
+/* Workspace: the thumbnail rail (closed until asked for) beside the scrolling paper. */
 #workspace {min-height: 0; flex: 1; display: flex}
-nav {width: 196px; padding: 12px 10px 80px; overflow: auto; background: #f5f8fa; border-right: 1px solid var(--line)}
-nav button {display: grid; gap: 6px; width: 100%; font-size: 12px; margin-bottom: 8px; text-align: left; overflow-wrap: anywhere}
-nav img {width: 100%; background: white; border: 1px solid var(--line)}
-nav button[aria-current=true] {background: #dcecff; border-color: var(--accent); color: var(--ink)}
-.miniature {
-  aspect-ratio: 16/9; background: var(--ink); color: white; width: 100%;
-  padding: 1em; display: grid; align-items: center; font: bold 15px Georgia, serif;
+#column {position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column}
+nav {display: none; flex: none; width: 196px; padding: 12px 10px 88px; overflow: auto; background: var(--surface-secondary); border-right: 1px solid var(--border-color)}
+.rail nav, .sorting nav {display: block}
+nav button {
+  display: grid; justify-items: stretch; gap: 6px; width: 100%; height: auto; padding: 6px; margin-bottom: 6px;
+  font-size: 12px; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--text-secondary);
 }
-main {flex: 1; min-width: 0; overflow: auto; padding: 20px 16px 88px}
-section {width: 816px; margin: 0 auto; background: white; box-shadow: 0 2px 8px #203d5a23}
+nav button[aria-current=true] {box-shadow: inset 3px 0 0 var(--bs-primary); color: var(--text-navy); font-weight: 600}
+nav img {width: 100%; background: white; border: 1px solid var(--border-color); border-radius: 3px}
+.miniature {
+  aspect-ratio: 16/9; background: var(--text-navy); color: white; width: 100%; border-radius: 3px;
+  padding: 1em; display: grid; align-items: center; font: 600 15px var(--font-heading);
+}
+main {flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 24px 16px 88px}
+section {width: 816px; margin: 0 auto; background: white; box-shadow: var(--shadow-md)}
 .print {display: block; width: 100%}
 .text {font: 17px/1.55 Georgia, serif; padding: 52px 68px; overflow-wrap: anywhere; color: #172838}
-.text :is(h1,h2,h3) {color: var(--ink); line-height: 1.18}
+.text :is(h1,h2,h3) {color: var(--text-navy); line-height: 1.18}
 .text h1 {font-size: 36px}
 .text p {margin: .6em 0}
-table {border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font: 14px/1.4 system-ui, sans-serif}
-td, th {border-bottom: 1px solid var(--line); padding: 5px 9px; text-align: left}
-th {background: #eaf1f6; font-weight: 600}
+table {border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font: 14px/1.4 var(--font-body)}
+td, th {border-bottom: 1px solid var(--border-color); padding: 5px 9px; text-align: left}
+th {background: var(--surface-secondary); font-weight: 600}
 .presentation section {width: 1280px}
 .presentation .text {font-size: 28px; min-height: 720px; padding: 72px}
 .presentation .text h1 {font-size: 54px}
 .presentation .text table {font-size: 23px}
-.sorting nav {width: 100%; display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 16px; align-content: start}
-.sorting main, .presenting :is(header,nav,#fit,#more,#less,#zoom) {display: none}
+.sorting nav {flex: 1; width: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; align-content: start}
+.sorting #column {flex: 0 0 0; min-width: 0}
+.sorting :is(main, #formula), .presenting :is(header, nav, #fit, #more, #less, #zoom, #rail, #options) {display: none}
 .presenting main {background: #111922; display: grid; align-items: center}
-.presenting #exit {display: block !important}
-.spreadsheet #workspace {flex-direction: column}
-.spreadsheet nav {
-  display: flex; padding: 4px 8px; width: 100%; gap: 6px; flex-shrink: 0;
-  border: 0; border-bottom: 1px solid var(--line);
+.presenting #exit {display: inline-flex !important}
+.presenting :is(.zoom, #pill > .group:first-child) {display: none}
+
+/* Workbook: the sheet picker rides in the pill; the formula bar holds the review range. */
+.spreadsheet #rail, .spreadsheet nav, body:not(.spreadsheet) #part {display: none !important}
+#formula {display: none}
+.spreadsheet.ready:not(.no-formula) #formula {
+  display: flex !important; align-items: center; gap: 8px; padding: 4px 10px;
+  background: var(--surface-card); border-bottom: 1px solid var(--border-color);
 }
-.spreadsheet nav button {width: auto; white-space: nowrap; margin: 0; font-size: 14px}
-.spreadsheet.ready #formula {display: flex !important; align-items: center; background: white; padding: 5px 10px; gap: 8px}
-#range {width: 106px; text-transform: uppercase}
-#value {flex: 1; font-family: ui-monospace, monospace}
-.spreadsheet main {padding: 0; margin-bottom: 76px; background: white}
+#formula > span {font: italic 14px var(--font-heading); color: var(--text-secondary)}
+#range {width: 106px; text-transform: uppercase; font-family: var(--font-data); color: var(--text-data)}
+#value {flex: 1; font-family: var(--font-data); color: var(--text-data)}
+.spreadsheet main {padding: 0 0 76px; background: white}
 .spreadsheet section {margin: 0; width: max-content; box-shadow: none}
 .spreadsheet .text {padding: 0}
-.spreadsheet #workspace {background: white}
 .spreadsheet table {width: 0; font-variant-numeric: tabular-nums}
-.spreadsheet :is(td,th) {height: 32px; border-right: 1px solid var(--line)}
-.spreadsheet th {text-align: center; min-width: 48px; color: #36566a; font-size: 12px; position: sticky; left: 0; z-index: 2}
+.spreadsheet :is(td,th) {height: 32px; border-right: 1px solid var(--border-color)}
+.spreadsheet th {text-align: center; min-width: 48px; color: var(--text-secondary); font: 600 12px var(--font-body); position: sticky; left: 0; z-index: 2}
 .spreadsheet thead th {top: 0; left: auto; z-index: 3}
 .spreadsheet thead th:first-child {width: 48px; left: 0; z-index: 4}
 .spreadsheet td {cursor: cell; user-select: none; scroll-margin: 44px 60px}
 .spreadsheet td span {display: block; position: relative; pointer-events: none; background: white}
 .number {text-align: right}
-.bold {font-weight: 650; color: var(--ink); background: #eff5f9}
-.missing {background: #fff1dc; color: #7c3100}
+.bold {font-weight: 650; color: var(--text-navy); background: #eff5f9}
+.missing {background: var(--pill-warning-bg); color: var(--pill-warning-fg)}
 .compact td {height: 23px; padding-block: 1px}
 .no-grid td {border-color: transparent}
-td[data-review-range] {background: #d9eaff; box-shadow: inset 0 0 0 1px #4d86bf}
-.hit {outline: 3px solid #bc6100; outline-offset: -2px; background: #ffedbf !important}
-footer {
-  position: fixed; bottom: max(14px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-  background: white; z-index: 10; padding: 6px; white-space: nowrap; border-radius: 12px; border: 1px solid var(--line);
-  box-shadow: 0 3px 16px #07365224; font-variant-numeric: tabular-nums; max-width: 98vw;
+td[data-review-range] {background: var(--tint-primary-selected); box-shadow: inset 0 0 0 1px var(--bs-primary)}
+.hit {outline: 2px solid #bc6100; outline-offset: -2px; background: var(--pill-warning-bg) !important}
+
+/* The floating pill: Toolbar placement="floating". Groups are split by a hairline. */
+#pill {
+  position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 50; margin: 0 auto;
+  width: fit-content; max-width: calc(100% - 24px); display: flex; align-items: center; padding: 4px;
+  background: var(--surface-card); border: 1px solid var(--border-color); border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg); white-space: nowrap; transition: opacity 160ms ease;
 }
-footer button {padding: 4px 9px; min-height: 36px}
-footer button:not(#zoom,#exit) {font-size: 20px; line-height: 1}
-#notice {position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: #793e08; color: white; padding: 10px; z-index: 9}
+#pill[data-quiet=true]:not(:hover, :focus-within) {opacity: .35}
+.group {display: inline-flex; align-items: center; gap: 2px}
+.group + .group::before {content: ""; align-self: stretch; width: 1px; margin: 4px 4px; background: var(--border-color)}
+#position, .figure {font: 500 12px var(--font-data); color: var(--text-data); font-variant-numeric: tabular-nums}
+#position {padding: 0 6px}
+.figure {min-width: 52px; padding: 0 6px}
+#fit, #part {max-width: 160px; font-size: 12px; padding-left: 10px}
+
+/* View options: a Menu-style panel above the pill. */
+#panel {
+  position: fixed; z-index: 60; left: 0; right: 0; bottom: 68px; margin: 0 auto; width: min(320px, calc(100% - 24px));
+  display: flex; flex-direction: column; gap: 4px; padding: 8px; max-height: min(70dvh, 520px); overflow: auto;
+  background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--shadow-lg);
+}
+.find {display: flex; gap: 6px}
+.search {position: relative; flex: 1; display: flex}
+.search svg {position: absolute; left: 9px; top: 7px; color: var(--text-secondary)}
+.search input {flex: 1; padding-left: 30px}
+#count {min-height: 18px; padding: 0 4px; font-size: 12px; color: var(--text-secondary)}
+#count:empty {display: none}
+.options {display: flex; flex-direction: column; padding-top: 4px; border-top: 1px solid var(--list-divider)}
+.options button {justify-content: flex-start; width: 100%; height: 32px; font-size: 13px; font-weight: 400; color: var(--text-body)}
+.options .check::before {content: ""; width: 16px; height: 16px; flex: none}
+.options .check[aria-pressed=true] {background: transparent; color: var(--text-body)}
+.options .check[aria-pressed=true]::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%230079a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='m3 8.5 3 3 7-7'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+#panel .links {padding-top: 8px; border-top: 1px solid var(--list-divider)}
+#panel small:not(:empty) {padding: 8px 4px 0; border-top: 1px solid var(--list-divider)}
+#panel small:empty {display: none}
+#close {align-self: flex-end}
+
+/* Notice: a compact warning Alert above the pill. */
+#notice {
+  position: fixed; left: 0; right: 0; bottom: 68px; z-index: 40; margin: 0 auto; width: fit-content; max-width: calc(100% - 24px);
+  padding: 8px 12px; border: 1px solid #f3d38a; border-radius: var(--radius-md);
+  background: var(--pill-warning-bg); color: var(--pill-warning-fg); font-size: 13px; font-weight: 500;
+}
 @media (max-width: 720px) {
-  header {padding: 6px 8px; flex-wrap: wrap}
-  .title {width: 100%; display: flex; justify-content: space-between; gap: 5px}
-  .title small {flex-shrink: 0}
-  .tools {flex: 1}
-  #query {width: 100%}
-  #panel {top: auto; bottom: 0; width: 100%; right: 0; border-radius: 12px 12px 0 0}
-  #workspace {flex-direction: column}
-  body:not(.sorting) nav {display: flex; gap: 6px; width: 100%; padding: 4px; flex-shrink: 0}
-  body:not(.sorting) nav button {width: auto; white-space: nowrap; margin: 0}
-  body:not(.sorting) nav :is(img,.miniature), #formula small {display: none}
+  header {padding: 8px 10px; flex-wrap: wrap}
+  .title strong {font-size: 16px}
+  .rail nav {position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(240px, 80vw); box-shadow: var(--shadow-lg)}
   main {padding-inline: 6px}
   body:not(.spreadsheet) section:has(.text:not([hidden])) {width: calc(100vw - 24px)}
   body:not(.spreadsheet) .text {font-size: 16px; padding: 16px}
   .presentation .text h1 {font-size: 26px}
   .presentation .text table {font-size: 14px}
-  footer {font-size: 12px; gap: 0; padding: 3px}
-  footer button {padding-inline: 6px; min-height: 42px}
-  footer select {padding-inline: 3px; max-width: 84px}
+  #formula small, #fit {display: none}
+  #pill button {min-height: 36px}
 }
+@media (max-width: 480px) {
+  .zoom {display: none}
+}
+.options:empty {display: none}

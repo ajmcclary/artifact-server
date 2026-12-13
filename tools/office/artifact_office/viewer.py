@@ -10,15 +10,17 @@ ASSETS = Path(__file__).resolve().parent
 def render(kind, title, parts, default, unit, images, warnings, branding):
     controls = ""
     if images:
-        controls += '<button id="edition" aria-pressed="false">Text edition</button>'
+        controls += '<button id="edition" class="check" aria-pressed="false">Text edition</button>'
     if kind == "presentation":
         controls += (
-            '<button id="sort" aria-pressed="false">Sorter</button><button id="present">Present</button>'
+            '<button id="sort" class="check" aria-pressed="false">Sorter</button>'
+            '<button id="present" class="check">Present</button>'
         )
     if kind == "spreadsheet":
         controls += (
-            '<button id="grid" aria-pressed="true">Gridlines</button>'
-            '<button id="compact" aria-pressed="false">Compact rows</button>'
+            '<button id="formulabar" class="check" aria-pressed="true">Formula bar</button>'
+            '<button id="grid" class="check" aria-pressed="true">Gridlines</button>'
+            '<button id="compact" class="check" aria-pressed="false">Compact rows</button>'
         )
     links = (
         '<a download href="original.'
@@ -27,10 +29,10 @@ def render(kind, title, parts, default, unit, images, warnings, branding):
             "spreadsheet": "xlsx",
             "presentation": "pptx",
         }[kind]
-        + '">Download original</a>'
+        + '" class="outline">Download original</a>'
     )
     if branding:
-        links += '<a href="print.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>'
+        links += '<a class="outline" href="print.pdf" target="_blank" rel="noopener noreferrer">Open PDF</a>'
     tabs, sections = [], []
     for i, part in enumerate(parts):
         caption = escape(part.title)
@@ -47,6 +49,11 @@ def render(kind, title, parts, default, unit, images, warnings, branding):
             f'<section data-review-part="{part.id}" data-review-region="{part.id}"'
             f' aria-label="{caption}">{visual}<div class="text">{part.html}</div></section>'
         )
+    picker = ""
+    if kind == "spreadsheet":
+        picker = '<select id="part" aria-label="Sheet">' + "".join(
+            f'<option value="{part.id}">{escape(part.title)}</option>' for part in parts
+        ) + "</select>"
     template = Template((ASSETS / "viewer.html").read_text())
     return template.substitute(
         title=escape(title),
@@ -56,6 +63,7 @@ def render(kind, title, parts, default, unit, images, warnings, branding):
         tabs="".join(tabs),
         candidate="Illustrative candidate" if branding else "Saved preview",
         controls=controls,
+        picker=picker,
         warnings=escape(" ".join(warnings)),
         links=links,
         sections="".join(sections),

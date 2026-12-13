@@ -53,7 +53,7 @@ test("a published workbook restores the saved range and zoom through a fresh thr
     await page.goto(url);
     const live = interactiveFrame(page);
     await expect(page.getByRole("combobox", {name: "Sheet", exact: true})).toHaveValue("sheet-4");
-    await live.getByRole("button", {name: "Expenses"}).click();
+    await live.getByRole("combobox", {name: "Sheet", exact: true}).selectOption({label: "Expenses"});
     await expect(page).toHaveURL(/scenario=sheet-8/u);
     const input = live.getByLabel("Cell or range");
     await input.fill("B2:C3");
