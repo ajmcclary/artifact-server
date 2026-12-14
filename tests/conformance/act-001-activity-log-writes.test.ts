@@ -178,6 +178,8 @@ describe("the installation activity log records every mutation", () => {
     )).apiKey;
     await expectJson(await adminFetch(cookies, `/api/v1/api-keys/${rotated.id}/revoke`, "POST"), 200, z.object({}).loose());
     await expectJson(await adminFetch(cookies, `/api/v1/members/${admitted.id}/deactivate`, "POST"), 200, z.object({}).loose());
+    await expectJson(await adminFetch(cookies, `/api/v1/members/${admitted.id}/reactivate`, "POST"), 200, z.object({}).loose());
+    await expectJson(await adminFetch(cookies, `/api/v1/members/${admitted.id}/reactivate`, "POST"), 200, z.object({}).loose());
     const projectId = await client.createProject("Claims workstation", "act-001-claims-project");
     await expectJson(await client.fetch(`/api/v1/projects/${projectId}/archive`, {method: "POST"}), 200, z.object({}).loose());
     await expectJson(await client.fetch(`/api/v1/projects/${projectId}/unarchive`, {method: "POST"}), 200, z.object({}).loose());
@@ -201,6 +203,7 @@ describe("the installation activity log records every mutation", () => {
         ["key_rotate", rotated.id, administratorId, null],
         ["key_revoke", rotated.id, administratorId, null],
         ["member_deactivate", admitted.id, administratorId, null],
+        ["member_reactivate", admitted.id, administratorId, null],
         ["project_create", projectId, "local-api-token", projectId],
         ["project_archive", projectId, "local-api-token", projectId],
         ["project_unarchive", projectId, "local-api-token", projectId],
@@ -212,7 +215,7 @@ describe("the installation activity log records every mutation", () => {
       how: "administrator",
       subjectName: "Release key",
     });
-    expect(JSON.parse(administration[6]?.detailJson ?? "null"))
+    expect(JSON.parse(administration[7]?.detailJson ?? "null"))
       .toEqual({subjectName: "Claims workstation"});
 
     // Dispatch: the installation credential registers itself as an agent, so

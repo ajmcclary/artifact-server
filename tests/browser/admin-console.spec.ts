@@ -16,7 +16,7 @@ async function noWcagViolations(page: Page): Promise<void> {
 }
 
 test.describe("Admin console", () => {
-  test("ADM-008-B: administrators work members, keys and public links through areas, grids, detail panes and confirmations", async ({browser}) => {
+  test("ADM-003-B ADM-003-F ADM-008-B: administrators work members, keys and public links through areas, grids, detail panes and confirmations", async ({browser}) => {
     test.setTimeout(120_000);
     const fixture = await startBrowserFixture(browser);
     try {
@@ -64,7 +64,18 @@ test.describe("Admin console", () => {
       await page.getByRole("menuitem", {name: "Deactivate"}).click();
       await page.getByRole("button", {name: "Deactivate member"}).click();
       await expect(page.getByRole("dialog", {name: "Deactivate member"})).toHaveCount(0);
-      await expect(grid.getByRole("row").filter({hasText: "Console member"}).getByText("Inactive")).toBeVisible();
+      const memberRow = grid.getByRole("row").filter({hasText: "Console member"});
+      await expect(memberRow.getByText("Inactive")).toBeVisible();
+
+      await memberRow.getByRole("button", {name: "Actions for Console member"}).click();
+      await page.getByRole("menuitem", {name: "Reactivate"}).click();
+      const reactivate = page.getByRole("dialog", {name: "Reactivate member"});
+      await reactivate.getByRole("button", {name: "Cancel"}).click();
+      await expect(memberRow.getByText("Inactive")).toBeVisible();
+      await detail.getByRole("button", {name: "Reactivate", exact: true}).click();
+      await reactivate.getByRole("button", {name: "Reactivate member"}).click();
+      await expect(memberRow.getByText("Active", {exact: true})).toBeVisible();
+      await expect(page.getByText("2 members · 2 active")).toBeVisible();
 
       // API keys: issue, see last use after the key is used, open its capabilities, revoke.
       await areas.getByRole("link", {exact: true, name: "API keys"}).click();

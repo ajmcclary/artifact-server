@@ -145,3 +145,19 @@ export function attributedInsert(
     versionId: null,
   };
 }
+
+/** Build one audit row for a successful inactive-to-active transition. */
+export function memberReactivationAction(
+  member: {readonly id: string; readonly displayName: string},
+  updatedAt: string,
+  attribution: ActionAttribution,
+): ActionInsert {
+  return attributedInsert(attribution, {
+    action: "member_reactivate",
+    createdAt: updatedAt,
+    detail: {subjectName: member.displayName},
+    idempotencyKey: `member_reactivate:${member.id}:${crypto.randomUUID()}`,
+    projectId: null,
+    subjectId: member.id,
+  });
+}

@@ -82,6 +82,7 @@ export const installationActionKinds = {
   keyRotate: "key_rotate",
   memberAdmit: "member_admit",
   memberDeactivate: "member_deactivate",
+  memberReactivate: "member_reactivate",
   policyChange: "policy_change",
   projectAccessChange: "project_access_change",
   projectArchive: "project_archive",

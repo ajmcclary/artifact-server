@@ -1267,10 +1267,18 @@ const migrationLoader = Migrator.fromRecord({
     const sql = yield* SqlClient;
     yield* sql.unsafe(reviewTable);
   }),
+  "0029_member_reactivation": Effect.gen(function*() {
+    const sql = yield* SqlClient;
+    yield* sql.unsafe(`ALTER TABLE IF EXISTS actions
+      DROP CONSTRAINT IF EXISTS actions_action_check,
+      ADD CONSTRAINT actions_action_check CHECK (${actionRowChecks[0]}),
+      DROP CONSTRAINT IF EXISTS actions_scope_check,
+      ADD CONSTRAINT actions_scope_check CHECK (${actionRowChecks[1]})`);
+  }),
 });
 
 /** Schema revision required by this Artifact Server build. */
-export const requiredPostgresSchemaVersion = 28;
+export const requiredPostgresSchemaVersion = 29;
 
 /** Migration compatibility observed without changing Postgres. */
 export interface PostgresMigrationStatus {
@@ -1409,6 +1417,9 @@ export const readPostgresMigrationStatus = Effect.gen(function*() {
   }, {
     migration_id: 28,
     name: "review_sets",
+  }, {
+    migration_id: 29,
+    name: "member_reactivation",
   }] as const;
   const observedRequiredHistory = rows.filter(
     (row) => row.migration_id <= requiredPostgresSchemaVersion,

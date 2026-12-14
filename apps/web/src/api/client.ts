@@ -1790,6 +1790,11 @@ export const api = {
     `/api/v1/members/${encodeURIComponent(memberId)}/deactivate`,
     { headers: mutationHeaders(), method: "POST" },
   ).then(({ member }) => member),
+  reactivateMember: (memberId: string) => request(
+    z.object({ member: memberSchema }),
+    `/api/v1/members/${encodeURIComponent(memberId)}/reactivate`,
+    { headers: mutationHeaders(), method: "POST" },
+  ).then(({ member }) => member),
   previewInvite: (token: string) => publicPost(invitePreviewSchema, "/auth/invites/preview", {token}),
   startInvite: (token: string, forceSignIn: boolean) => publicPost(
     z.union([z.object({authorizationUrl: z.string()}), invitePreviewSchema]),

@@ -35,7 +35,7 @@ import {
 } from "../core/action-attribution.js";
 import {memberAdmissions} from "../core/identity-ports.js";
 import {principalActivityThreshold} from "../core/principal-activity.js";
-import {attributedInsert} from "./action-insert.js";
+import {attributedInsert, memberReactivationAction} from "./action-insert.js";
 import {insertPostgresAction} from "./postgres-action-insert.js";
 import type {PostgresDatabase} from "./postgres-database.js";
 import type {
@@ -382,6 +382,33 @@ export class PostgresIdentityRepository implements BootstrapManagedApiKeyReposit
           }));
         }
         return {...existing, status: memberStatuses.inactive, updatedAt};
+      }));
+    }));
+  }
+
+  async reactivateMember(
+    installationId: string,
+    memberId: string,
+    updatedAt: string,
+    attribution: ActionAttribution,
+  ): Promise<InstallationMember> {
+    this.#assertInstallationScope(installationId);
+    return this.#database.run(Effect.gen({self: this}, function*() {
+      const sql = yield* SqlClient;
+      return yield* sql.withTransaction(Effect.gen({self: this}, function*() {
+        yield* sql`SELECT pg_advisory_xact_lock(
+          hashtextextended(${`artifact-server:member-policy:${installationId}`}, 0)
+        )`;
+        const existing = yield* this.#findMember(installationId, memberId, true);
+        if (existing === null) {
+          return yield* new IdentityNotFound({message: "The member does not exist."});
+        }
+        if (existing.status === memberStatuses.active) return existing;
+        yield* sql`UPDATE installation_members
+          SET status = ${memberStatuses.active}, updated_at = ${updatedAt}
+          WHERE installation_id = ${installationId} AND id = ${memberId}`;
+        yield* insertPostgresAction(installationId, memberReactivationAction(existing, updatedAt, attribution));
+        return {...existing, status: memberStatuses.active, updatedAt};
       }));
     }));
   }

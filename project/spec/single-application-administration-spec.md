@@ -38,7 +38,7 @@ That is a security boundary, not a second application.
 | `/review` | Browse, inspect, review, and share artifacts. | Admitted humans and authorized service principals. |
 | `/review/projects` | List active and archived projects beside the selected project's details: identity, lifecycle, optional Git history, artifacts, and activity; create a project. | Admitted users; changing a project requires an admitted human or `project:manage`. |
 | `/review/settings/mcp` | Show the exact MCP address, local connection and diagnostic commands, agent-skill setup, and the per-browser WebMCP preference. | Admitted users. |
-| `/review/settings/members` | List, admit, and deactivate installation members. | Installation administrators. |
+| `/review/settings/members` | List, admit, deactivate, and reactivate installation members. | Installation administrators. |
 | `/review/settings/api-keys` | Issue, rotate, and revoke scoped API keys. | Installation administrators. |
 | `/review/settings/public-links` | Inventory active public links and make selected links account-required. | Installation administrators. |
 
@@ -153,11 +153,16 @@ An administrator can:
 
 - list active and inactive members;
 - admit a person by display name, verified-provider email, and role;
-- deactivate an active member after confirmation.
+- deactivate an active member after confirmation;
+- reactivate an inactive member from the row actions or member details after confirmation.
 
 The server continues to prevent self-deactivation, deactivation of the last
 active administrator, and local-owner administrator deactivation. Durable
 artifacts, comments, actions, and attribution remain after deactivation.
+Reactivation restores sign-in for the existing membership and retains its ID,
+role, admission details, and project grants. Revoked sessions and API keys
+stay revoked. The activity log records the administrator who reactivated the
+member. A repeat request for an active member returns the existing record.
 
 Role editing and member deletion are out of scope.
 

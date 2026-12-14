@@ -79,7 +79,7 @@ describe("administration facts", () => {
     await removeTestInstallation(installation);
   });
 
-  test("ADM-003-B: the member list reports admission time, admitter, admission path and last activity", async () => {
+  test("ADM-003-B: the member list preserves admission and activity facts through reactivation", async () => {
     const cookies = await signInAdministrator(server, installation);
     const admitted = await fetch(`${server.baseUrl}/api/v1/members`, {
       body: JSON.stringify({displayName: "Ada Lovelace", email: "ada@example.test", role: "member"}),
@@ -100,6 +100,21 @@ describe("administration facts", () => {
       lastActiveAt: null,
     });
     expect(ada?.admittedAt).toBe(ada?.createdAt);
+    const member = z.object({member: z.object({id: z.string()})}).parse(await admitted.json()).member;
+    const changeStatus = (action: "deactivate" | "reactivate") => fetch(
+      `${server.baseUrl}/api/v1/members/${member.id}/${action}`,
+      {headers: mutationHeaders(server, cookies), method: "POST"},
+    );
+    expect((await changeStatus("deactivate")).status).toBe(200);
+    now = new Date("2026-10-01T13:00:00.000Z");
+    expect((await changeStatus("reactivate")).status).toBe(200);
+    const restored = await readJson(server, cookies, "/api/v1/members",
+      z.object({members: z.array(memberSchema)}));
+    expect(restored.members.find(({id}) => id === member.id)).toEqual({
+      ...ada,
+      status: "active",
+      updatedAt: now.toISOString(),
+    });
   });
 
   test("ADM-004-B: the key list reports owner, last use, derived status and who revoked it", async () => {

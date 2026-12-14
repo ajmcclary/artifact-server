@@ -30,6 +30,11 @@ const roleOptions = [
   {label: "Administrator", value: "administrator"},
 ];
 
+const memberActions = {
+  active: {icon: "bi-person-dash", label: "Deactivate"},
+  inactive: {icon: "bi-person-check", label: "Reactivate"},
+} as const;
+
 /** Administrator-only installation member lifecycle surface. */
 export function MembersScreen() {
   const [members, setMembers] = useState<readonly AdministeredMember[]>([]);
@@ -40,7 +45,7 @@ export function MembersScreen() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"administrator" | "member">("member");
   const [admitOpen, setAdmitOpen] = useState(false);
-  const [deactivating, setDeactivating] = useState<AdministeredMember | null>(null);
+  const [changingStatus, setChangingStatus] = useState<AdministeredMember | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -75,15 +80,18 @@ export function MembersScreen() {
     }
   };
 
-  const deactivate = async (memberId: string) => {
+  const changeStatus = async (member: AdministeredMember) => {
+    const reactivate = member.status === "inactive";
     setPending(true);
     setError(null);
     try {
-      await api.deactivateMember(memberId);
+      await (reactivate ? api.reactivateMember(member.id) : api.deactivateMember(member.id));
       await load();
-      setDeactivating(null);
+      setChangingStatus(null);
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error("Member deactivation failed."));
+      setError(caught instanceof Error ? caught : new Error(
+        reactivate ? "Member reactivation failed." : "Member deactivation failed.",
+      ));
     } finally {
       setPending(false);
     }
@@ -110,11 +118,18 @@ export function MembersScreen() {
   const selected = members.find((member) => member.id === selectedId) ?? null;
   const inspector = selected === null ? null : (
     <SlideOver
-      footer={selected.status === "active" ? (
-        <Button danger icon="bi-person-dash" onClick={() => setDeactivating(selected)} outline size="sm" variant="secondary">
-          Deactivate
+      footer={(
+        <Button
+          danger={selected.status === "active"}
+          icon={memberActions[selected.status].icon}
+          onClick={() => setChangingStatus(selected)}
+          outline
+          size="sm"
+          variant="secondary"
+        >
+          {memberActions[selected.status].label}
         </Button>
-      ) : null}
+      )}
       fullscreen={fullscreen}
       onClose={() => selectRecord(null)}
       subtitle={selected.email}
@@ -135,10 +150,13 @@ export function MembersScreen() {
     </SlideOver>
   );
   const activeCount = members.filter((member) => member.status === "active").length;
+  const reactivating = changingStatus?.status === "inactive";
+  const statusAction = reactivating ? memberActions.inactive : memberActions.active;
+  const statusActionTitle = `${statusAction.label} member`;
 
   return (
     <AdminConsole administrator area="members" inspector={inspector}>
-      {error === null || admitOpen || deactivating !== null
+      {error === null || admitOpen || changingStatus !== null
         ? null
         : <RequestFailure error={error} onRetry={() => void load()} />}
       {loading && members.length === 0 ? (
@@ -155,9 +173,11 @@ export function MembersScreen() {
             ariaLabel="Members"
             columns={columns}
             quickFilter
-            rowActions={(row: MemberRow) => row.member.status === "active"
-              ? [{danger: true, icon: "bi-person-dash", label: "Deactivate", onClick: () => setDeactivating(row.member)}]
-              : null}
+            rowActions={(row: MemberRow) => [{
+              ...memberActions[row.member.status],
+              danger: row.member.status === "active",
+              onClick: () => setChangingStatus(row.member),
+            }]}
             rowActionsLabel={(row: MemberRow) => `Actions for ${row.name}`}
             rows={rows}
             selectable={false}
@@ -211,24 +231,26 @@ export function MembersScreen() {
       </Modal>
 
       <Modal
-        icon="bi-person-dash"
+        icon={statusAction.icon}
         inertSiblings
-        onClose={() => setDeactivating(null)}
-        open={deactivating !== null}
+        onClose={() => setChangingStatus(null)}
+        open={changingStatus !== null}
         portal
         primaryAction={{
-          disabled: pending || deactivating === null,
-          label: pending ? "Deactivating…" : "Deactivate member",
+          disabled: pending || changingStatus === null,
+          label: pending ? (reactivating ? "Reactivating…" : "Deactivating…") : statusActionTitle,
           onClick: () => {
-            if (deactivating !== null) void deactivate(deactivating.id);
+            if (changingStatus !== null) void changeStatus(changingStatus);
           },
-          variant: "danger",
+          variant: reactivating ? "primary" : "danger",
         }}
         size="sm"
-        subtitle={deactivating === null
+        subtitle={changingStatus === null
           ? ""
-          : `${deactivating.displayName} will lose new browser sessions and API access. Existing artifact records and attribution remain unchanged.`}
-        title="Deactivate member"
+          : reactivating
+            ? `${changingStatus.displayName} can sign in again with their existing role and project access. Revoked sessions and API keys stay revoked.`
+            : `${changingStatus.displayName} will lose new browser sessions and API access. Existing artifact records and attribution remain unchanged.`}
+        title={statusActionTitle}
       >
         {error === null ? null : <RequestFailure error={error} />}
       </Modal>

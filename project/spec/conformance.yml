@@ -4256,15 +4256,15 @@ requirements:
 
   - id: ADM-003
     kind: security
-    behavior: Canonical member settings let an installation administrator list, admit, and deactivate members through the closed admission model while preserving the existing self, last-administrator, local-owner, session, key, and attribution protections, showing each member's admitter and last activity.
+    behavior: Canonical member settings let an installation administrator list, admit, deactivate, and reactivate members through the closed admission model while preserving the existing self, last-administrator, local-owner, session, key, and attribution protections, showing each member's admitter and last activity.
     owner: web-application
     source: {file: single-application-administration-spec.md, anchor: members}
     acceptance:
-      behavior: {id: ADM-003-B, description: "As an administrator, list active and inactive members with when, how, and by whom each was admitted and when each was last active, admit a member and administrator by provider email, and deactivate an eligible member while durable attributed records remain."}
-      failure: {id: ADM-003-F, description: "A non-administrator direct route or mutation is forbidden, the UI does not claim to send an invitation, and current-member, last-administrator, and local-owner administrator deactivation remain refused without changing membership."}
+      behavior: {id: ADM-003-B, description: "As an administrator, list members with their admission and last-active facts, admit a member and administrator by provider email, and deactivate and reactivate an eligible member with durable attributed records and the same membership ID and role. The restored member can sign in again."}
+      failure: {id: ADM-003-F, description: "A non-administrator direct route or mutation is forbidden, the UI does not claim to send an invitation, and current-member, last-administrator, and local-owner administrator deactivation remain refused. Reactivation requires browser CSRF protection, leaves revoked sessions and keys revoked, and retries do not duplicate the reactivation record."}
     deployments: *all
     status: behavior_verified
-    proof_gap: Local SQLite HTTP tests prove the administration facts; ADM-008 browser evidence proves the Admin console renders them. Local browser evidence proves member admission and deactivation in the canonical application. Equivalent browser evidence for a non-administrator and each team deployment remains unrecorded; service tests retain those authority boundaries.
+    proof_gap: Local SQLite HTTP and Chromium tests cover member reactivation, continued credential revocation, and administrator authorization. Equivalent hosted browser evidence for the reactivation flow and non-administrator restrictions remains unrecorded.
     depends_on: [AUTH-001, AUTH-027, AUTH-028]
     evidence:
       - deployment: local
@@ -4277,6 +4277,16 @@ requirements:
         result: pass
         run: project/evidence/local-foundation.json
         recorded_at: "2026-10-01T19:24:10.236Z"
+      - deployment: local
+        tests: [ADM-003-B, ADM-003-F]
+        result: pass
+        run: project/evidence/member-reactivation-http.json
+        recorded_at: "2026-12-14T15:12:19.376Z"
+      - deployment: local
+        tests: [ADM-003-B, ADM-003-F]
+        result: pass
+        run: project/evidence/member-reactivation-browser.json
+        recorded_at: "2026-12-14T15:11:13.041Z"
 
   - id: ADM-004
     kind: security

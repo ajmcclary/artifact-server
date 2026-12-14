@@ -50,6 +50,7 @@ export const feedKindsByType = {
   admin: [
     installationActionKinds.memberAdmit,
     installationActionKinds.memberDeactivate,
+    installationActionKinds.memberReactivate,
     installationActionKinds.keyIssue,
     installationActionKinds.keyRotate,
     installationActionKinds.keyRevoke,
@@ -83,6 +84,7 @@ export const feedKindsByType = {
 export const administrationKinds: readonly ActionKind[] = [
   installationActionKinds.memberAdmit,
   installationActionKinds.memberDeactivate,
+  installationActionKinds.memberReactivate,
   installationActionKinds.keyIssue,
   installationActionKinds.keyRotate,
   installationActionKinds.keyRevoke,

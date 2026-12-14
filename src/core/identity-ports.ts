@@ -75,6 +75,12 @@ export interface IdentityRepository extends PrincipalActivityRecorder, Invitatio
     updatedAt: string,
     attribution: ActionAttribution,
   ): Promise<InstallationMember>;
+  reactivateMember(
+    installationId: string,
+    memberId: string,
+    updatedAt: string,
+    attribution: ActionAttribution,
+  ): Promise<InstallationMember>;
   findActiveMemberByEmail(
     installationId: string,
     email: string,

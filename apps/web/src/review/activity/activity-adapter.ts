@@ -33,6 +33,7 @@ const adminWords = new Map<string, {readonly icon: string; readonly verb: string
   ["archived", {icon: "bi-archive", verb: "archived the project"}],
   ["created", {icon: "bi-folder-plus", verb: "created the project"}],
   ["deactivated", {icon: "bi-person-dash", verb: "deactivated"}],
+  ["reactivated", {icon: "bi-person-check", verb: "reactivated"}],
   ["issued", {icon: "bi-key", verb: "issued the API key"}],
   ["revoked", {icon: "bi-key", verb: "revoked the API key"}],
   ["rotated", {icon: "bi-arrow-repeat", verb: "rotated the API key"}],

@@ -68,6 +68,7 @@ import {principalActivityThreshold} from "../core/principal-activity.js";
 import {
   type ActionInsert,
   attributedInsert,
+  memberReactivationAction,
   positionalActionInsertSql,
   positionalActionValues,
 } from "./action-insert.js";
@@ -556,6 +557,35 @@ export class SqliteIdentityRepository implements BootstrapManagedApiKeyRepositor
       }
       this.#database.exec("COMMIT;");
       return {...existing, status: memberStatuses.inactive, updatedAt};
+    } catch (cause) {
+      this.#database.exec("ROLLBACK;");
+      throw cause;
+    }
+  }
+
+  async reactivateMember(
+    installationId: string,
+    memberId: string,
+    updatedAt: string,
+    attribution: ActionAttribution,
+  ): Promise<InstallationMember> {
+    this.#database.exec("BEGIN IMMEDIATE;");
+    try {
+      const existing = this.#findMember(installationId, memberId);
+      if (existing === null) {
+        throw new IdentityNotFound({message: "The member does not exist."});
+      }
+      if (existing.status === memberStatuses.active) {
+        this.#database.exec("COMMIT;");
+        return existing;
+      }
+      this.#database.prepare(`
+        UPDATE installation_members SET status = ?, updated_at = ?
+        WHERE installation_id = ? AND id = ?
+      `).run(memberStatuses.active, updatedAt, installationId, memberId);
+      this.#insertAction(memberReactivationAction(existing, updatedAt, attribution));
+      this.#database.exec("COMMIT;");
+      return {...existing, status: memberStatuses.active, updatedAt};
     } catch (cause) {
       this.#database.exec("ROLLBACK;");
       throw cause;

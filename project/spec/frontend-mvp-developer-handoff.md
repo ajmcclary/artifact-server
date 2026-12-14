@@ -339,6 +339,7 @@ POST   /api/v1/artifacts/:artifactId/versions/:versionId/content-sessions
 GET    /api/v1/members
 POST   /api/v1/members
 POST   /api/v1/members/:memberId/deactivate
+POST   /api/v1/members/:memberId/reactivate
 
 GET    /api/v1/api-keys
 POST   /api/v1/api-keys
@@ -427,7 +428,7 @@ directory hashing, upload progress, or browser retry orchestration.
 
 ### Installation administration
 
-- For administrators, list, admit, and deactivate members.
+- For administrators, list, admit, deactivate, and reactivate members.
 - For administrators, list, issue, rotate, and revoke managed API keys.
 - Require a name, future expiration, and explicit capabilities for a key.
 - Do not build organizations, invitation email, public sign-up, project membership,

@@ -34,6 +34,7 @@ import {principalActivityThreshold} from "../../../src/core/principal-activity.j
 import {
   type ActionInsert,
   attributedInsert,
+  memberReactivationAction,
   positionalActionInsertSql,
   positionalActionInsertWhereSql,
   positionalActionValues,
@@ -608,6 +609,28 @@ export function createD1IdentityRepository(
         });
       }
       return {...existing, status: memberStatuses.inactive, updatedAt};
+    },
+
+    reactivateMember: async (installationId, memberId, updatedAt, attribution) => {
+      const existing = await findMember(installationId, memberId);
+      if (existing === null) {
+        throw new IdentityNotFound({message: "The member does not exist."});
+      }
+      const [, , member] = await database.batch([
+        actionWhenStatement(
+          memberReactivationAction(existing, updatedAt, attribution),
+          `EXISTS (SELECT 1 FROM installation_members
+            WHERE installation_id = ? AND id = ? AND status = ?)`,
+          [installationId, memberId, memberStatuses.inactive],
+        ),
+        database.prepare(`
+          UPDATE installation_members SET status = ?, updated_at = ?
+          WHERE installation_id = ? AND id = ? AND status = ?
+        `).bind(memberStatuses.active, updatedAt, installationId, memberId, memberStatuses.inactive),
+        database.prepare(`${memberSelect} WHERE installation_id = ? AND id = ?`)
+          .bind(installationId, memberId),
+      ]);
+      return memberRowSchema.parse(member?.results[0]);
     },
 
     findActiveMemberByEmail: async (installationId, email) => {

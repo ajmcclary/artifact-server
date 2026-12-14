@@ -1404,6 +1404,20 @@ export function createHttpApp(
     return context.json({member});
   });
 
+  app.post("/api/v1/members/:memberId/reactivate", async (context) => {
+    const member = await runHttpApplicationEffect(
+      context,
+      dependencies,
+      InstallationAccessService.use((access) =>
+        access.reactivateMember(
+          context.get("principal"),
+          context.req.param("memberId"),
+        )
+      ),
+    );
+    return context.json({member});
+  });
+
   app.get("/api/v1/invites", async (context) => {
     const invites = await runHttpApplicationEffect(
       context,

@@ -1070,6 +1070,16 @@ export function createApplicationLayer(
             attribution,
           ),
         ),
+      reactivateMember: (installationId, memberId, updatedAt, attribution) =>
+        identityEffectWithNotFound(
+          "reactivateMember",
+          () => identityRepository.reactivateMember(
+            installationId,
+            memberId,
+            updatedAt,
+            attribution,
+          ),
+        ),
       findActiveMemberByEmail: (installationId, email) => identityEffect(
         "findActiveMemberByEmail",
         () => identityRepository.findActiveMemberByEmail(installationId, email),

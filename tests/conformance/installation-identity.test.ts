@@ -311,6 +311,12 @@ describe("installation identity and access", () => {
     );
     expect(deactivateMember.status).toBe(200);
     expect(await bearerStatus(server, humanKey.token)).toBe(401);
+    const reactivated = await fetch(
+      `${server.baseUrl}/api/v1/members/${admittedMember.id}/reactivate`,
+      {headers: browserMutationHeaders(server.baseUrl, cookies), method: "POST"},
+    );
+    expect(reactivated.status).toBe(200);
+    expect(await bearerStatus(server, humanKey.token)).toBe(401);
   });
 
   test("AUTH-023-B AUTH-023-F AUTH-024-B: local-owner browsers receive a stable session only across the loopback same-origin boundary", async () => {
@@ -676,7 +682,7 @@ describe("installation identity and access", () => {
     });
   });
 
-  test("AUTH-026-F: private-team mode advertises its provider and has no local browser bootstrap route", async () => {
+  test("AUTH-026-F ADM-003-F: private-team access requires the provider and an administrator can restore a member's sign-in", async () => {
     await server.stop();
     const provider = new TestIdentityProvider({
       displayName: "Team administrator",
@@ -733,11 +739,12 @@ describe("installation identity and access", () => {
     const administratorLogin = await completeLogin(provider.authorizationCode);
     expect(administratorLogin.status).toBe(303);
     const administratorCookies = applicationCookies(administratorLogin.headers.getSetCookie());
-    const admitted = await fetch(`${server.baseUrl}/api/v1/members`, {
+    const admit = () => fetch(`${server.baseUrl}/api/v1/members`, {
       body: JSON.stringify({displayName: "Team member", email: "member@example.test"}),
       headers: browserMutationHeaders(server.baseUrl, administratorCookies),
       method: "POST",
     });
+    const admitted = await admit();
     expect(admitted.status).toBe(201);
     const teamMember = z.object({member: z.object({id: z.string()})}).parse(await admitted.json()).member;
 
@@ -746,12 +753,44 @@ describe("installation identity and access", () => {
     expect(refusedWithoutSession(await completeLogin("provider-rejected-code"))).toEqual(refusal);
 
     provider.identity = {...provider.identity, email: "member@example.test", subject: "team-member"};
-    expect(issuedSession(await completeLogin(provider.authorizationCode))).toBe(true);
+    const firstMemberLogin = await completeLogin(provider.authorizationCode);
+    expect(issuedSession(firstMemberLogin)).toBe(true);
+    const memberCookies = applicationCookies(firstMemberLogin.headers.getSetCookie());
+    const reactivate = (id: string, headers: HeadersInit) => fetch(
+      `${server.baseUrl}/api/v1/members/${id}/reactivate`,
+      {headers, method: "POST"},
+    );
+    const adminHeaders = browserMutationHeaders(server.baseUrl, administratorCookies);
+    expect((await reactivate(teamMember.id, browserMutationHeaders(server.baseUrl, memberCookies))).status).toBe(403);
+    expect((await reactivate(teamMember.id, {Authorization: `Bearer ${installation.apiToken}`})).status).toBe(403);
     expect((await fetch(`${server.baseUrl}/api/v1/members/${teamMember.id}/deactivate`, {
       headers: browserMutationHeaders(server.baseUrl, administratorCookies),
       method: "POST",
     })).status).toBe(200);
     expect(refusedWithoutSession(await completeLogin(provider.authorizationCode))).toEqual(refusal);
+    expect((await admit()).status).toBe(409);
+    expect((await reactivate(teamMember.id, {Cookie: administratorCookies.header})).status).toBe(403);
+    expect((await reactivate("member_missing", adminHeaders)).status).toBe(404);
+    const restored = await reactivate(teamMember.id, adminHeaders);
+    expect(restored.status).toBe(200);
+    const restoredBody: unknown = await restored.json();
+    expect(restoredBody).toMatchObject({
+      member: {id: teamMember.id, email: "member@example.test", role: "member", status: "active"},
+    });
+    const retry = await reactivate(teamMember.id, adminHeaders);
+    expect(retry.status).toBe(200);
+    await expect(retry.json()).resolves.toEqual(restoredBody);
+    const memberSession = (cookies: ApplicationCookies) => fetch(`${server.baseUrl}/api/v1/session`, {
+      headers: {Cookie: cookies.header},
+    });
+    expect((await memberSession(memberCookies)).status).toBe(401);
+    const freshLogin = await completeLogin(provider.authorizationCode);
+    expect(issuedSession(freshLogin)).toBe(true);
+    const freshSession = await memberSession(applicationCookies(freshLogin.headers.getSetCookie()));
+    expect(freshSession.status).toBe(200);
+    await expect(freshSession.json()).resolves.toMatchObject({
+      principal: {id: teamMember.id, membershipRole: "member"},
+    });
 
     await expect(startTestServer(installation, {
       browserAccess: privateTeamBrowserAccess(browserLoginKinds.oidc),

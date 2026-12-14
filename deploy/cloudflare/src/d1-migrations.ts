@@ -40,7 +40,7 @@ import {
  * stamped with the current revision and fingerprint skips the migration
  * batch on cold start (see `schemaIsCurrent`).
  */
-export const requiredD1SchemaVersion = 24;
+export const requiredD1SchemaVersion = 25;
 
 /** SQL literal list of every action kind the ledger accepts. */
 const actionKindList = [

@@ -89,6 +89,7 @@ const verbs = {
   key_rotate: ["admin", "rotated"],
   member_admit: ["admin", "admitted"],
   member_deactivate: ["admin", "deactivated"],
+  member_reactivate: ["admin", "reactivated"],
   policy_change: ["admin", "changed the access policy"],
   project_access_change: ["admin", "changed project access"],
   project_archive: ["admin", "archived"],

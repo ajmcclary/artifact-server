@@ -40,6 +40,7 @@ export const installationScopedActionKinds = [
   installationActionKinds.keyRotate,
   installationActionKinds.memberAdmit,
   installationActionKinds.memberDeactivate,
+  installationActionKinds.memberReactivate,
   installationActionKinds.policyChange,
 ] as const;
 

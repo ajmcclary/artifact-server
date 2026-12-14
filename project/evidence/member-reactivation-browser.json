@@ -1,0 +1,66 @@
+{
+  "configDigest": "1646a1e4faae1aeeac57325f06eeaad3b189b223582030146e35d688ccb95df7",
+  "engine": "chromium@1.62.1",
+  "environment": {
+    "arch": "arm64",
+    "availableParallelism": 10,
+    "capturedAt": "2026-12-14T15:12:18.486Z",
+    "commit": "5c1d986dee4bcc4d6a6f25b41435595cccb6411a",
+    "cpu": "Apple M1 Max",
+    "details": null,
+    "lockfileDigest": "ba40bb046fd5d0b4cd11010a5053118e891ff66b3b57107033380702b00058e0",
+    "node": "v24.15.0",
+    "operatingSystem": "darwin 27.3.0",
+    "platform": "darwin",
+    "temporaryFilesystem": "apfs",
+    "workingTreeDirty": true,
+    "configDigest": "1646a1e4faae1aeeac57325f06eeaad3b189b223582030146e35d688ccb95df7",
+    "engine": "chromium@1.62.1"
+  },
+  "evidenceError": null,
+  "numFailedTestSuites": 0,
+  "numFailedTests": 0,
+  "numFlakyTests": 0,
+  "numPassedTestSuites": 1,
+  "numPassedTests": 2,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 1,
+  "numTotalTests": 2,
+  "startTime": 1797261073041,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "Admin console"
+          ],
+          "attempts": 1,
+          "duration": 14991,
+          "failureMessages": [],
+          "fullName": "Admin console ADM-003-B ADM-003-F ADM-008-B: administrators work members, keys and public links through areas, grids, detail panes and confirmations",
+          "status": "passed",
+          "title": "ADM-003-B ADM-003-F ADM-008-B: administrators work members, keys and public links through areas, grids, detail panes and confirmations"
+        },
+        {
+          "ancestorTitles": [
+            "Admin console"
+          ],
+          "attempts": 1,
+          "duration": 3801,
+          "failureMessages": [],
+          "fullName": "Admin console ADM-008-F: non-administrators get no console entry, the server refuses admin reads, and confirmations cannot be skipped",
+          "status": "passed",
+          "title": "ADM-008-F: non-administrators get no console entry, the server refuses admin reads, and confirmations cannot be skipped"
+        }
+      ],
+      "endTime": 1797261103148.361,
+      "message": "",
+      "name": "/Users/ajmcclary/artifact-server/tests/browser/admin-console.spec.ts",
+      "startTime": 1797261073041,
+      "status": "passed"
+    }
+  ]
+}

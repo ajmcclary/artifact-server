@@ -83,6 +83,12 @@ describe("D1 activity-log writes", () => {
       await identity.revokeApiKey(installationId, key.id, "2026-10-01T10:03:00.000Z", administrator);
       await identity.revokeApiKey(installationId, key.id, "2026-10-01T10:04:00.000Z", administrator);
       await identity.deactivateMember(installationId, "member_dana", "2026-10-01T10:05:00.000Z", administrator);
+      const reactivated = await Promise.all([
+        identity.reactivateMember(installationId, "member_dana", "2026-10-01T10:05:30.000Z", administrator),
+        identity.reactivateMember(installationId, "member_dana", "2026-10-01T10:05:30.000Z", administrator),
+      ]);
+      expect(reactivated.map(({id, role, status}) => [id, role, status]))
+        .toEqual([["member_dana", "member", "active"], ["member_dana", "member", "active"]]);
       await artifacts.createProject({
         archivedAt: null,
         attribution: administrator,
@@ -122,6 +128,7 @@ describe("D1 activity-log writes", () => {
         ["key_issue", "key_release", "member_rosa", null],
         ["key_revoke", "key_release", "member_rosa", null],
         ["member_deactivate", "member_dana", "member_rosa", null],
+        ["member_reactivate", "member_dana", "member_rosa", null],
         ["project_create", "prj_claims", "member_rosa", "prj_claims"],
         ["project_archive", "prj_claims", "member_rosa", "prj_claims"],
         ["project_unarchive", "prj_claims", "member_rosa", "prj_claims"],

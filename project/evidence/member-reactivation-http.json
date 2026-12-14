@@ -1,0 +1,298 @@
+{
+  "numTotalTestSuites": 6,
+  "numPassedTestSuites": 6,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 20,
+  "numPassedTests": 20,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1797261139376,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "the installation activity log records every mutation"
+          ],
+          "fullName": "the installation activity log records every mutation ACT-001-B: each mutation appends one action with its kind, actor snapshot, thread, reply, subject and access direction",
+          "status": "passed",
+          "title": "ACT-001-B: each mutation appends one action with its kind, actor snapshot, thread, reply, subject and access direction",
+          "duration": 829.5241249999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "the installation activity log records every mutation"
+          ],
+          "fullName": "the installation activity log records every mutation ACT-001-F: replays and no-op administration write nothing, and a refused action rolls its mutation back",
+          "status": "passed",
+          "title": "ACT-001-F: replays and no-op administration write nothing, and a refused action rolls its mutation back",
+          "duration": 364.33408300000065,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "the installation activity log records every mutation"
+          ],
+          "fullName": "the installation activity log records every mutation AUD-001-B: publish, access and delete through human and agent principals record the effective principal and its human authorizer",
+          "status": "passed",
+          "title": "AUD-001-B: publish, access and delete through human and agent principals record the effective principal and its human authorizer",
+          "duration": 291.908375,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "the installation activity log records every mutation"
+          ],
+          "fullName": "the installation activity log records every mutation AUD-001-F: a publish or access change whose action record is refused does not commit",
+          "status": "passed",
+          "title": "AUD-001-F: a publish or access change whose action record is refused does not commit",
+          "duration": 245.8510409999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797261144633,
+      "endTime": 1797261146363.851,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/ajmcclary/artifact-server/tests/conformance/act-001-activity-log-writes.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "administration facts"
+          ],
+          "fullName": "administration facts ADM-003-B: the member list preserves admission and activity facts through reactivation",
+          "status": "passed",
+          "title": "ADM-003-B: the member list preserves admission and activity facts through reactivation",
+          "duration": 361.39258400000017,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "administration facts"
+          ],
+          "fullName": "administration facts ADM-004-B: the key list reports owner, last use, derived status and who revoked it",
+          "status": "passed",
+          "title": "ADM-004-B: the key list reports owner, last use, derived status and who revoked it",
+          "duration": 209.05891699999938,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "administration facts"
+          ],
+          "fullName": "administration facts ADM-005-B: the public-link inventory reports when and by whom each link was made public",
+          "status": "passed",
+          "title": "ADM-005-B: the public-link inventory reports when and by whom each link was made public",
+          "duration": 163.16512500000044,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797261144628,
+      "endTime": 1797261145362.165,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/ajmcclary/artifact-server/tests/conformance/adm-administration-facts.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access bootstrap membership and managed keys fail closed",
+          "status": "passed",
+          "title": "bootstrap membership and managed keys fail closed",
+          "duration": 401.63604099999975,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-023-B AUTH-023-F AUTH-024-B: local-owner browsers receive a stable session only across the loopback same-origin boundary",
+          "status": "passed",
+          "title": "AUTH-023-B AUTH-023-F AUTH-024-B: local-owner browsers receive a stable session only across the loopback same-origin boundary",
+          "duration": 263.2242920000008,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-024-F: hostile, ambiguous, forwarded, proxied, and private-team requests never create a local-owner member or session",
+          "status": "passed",
+          "title": "AUTH-024-F: hostile, ambiguous, forwarded, proxied, and private-team requests never create a local-owner member or session",
+          "duration": 288.5590000000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-028-F: current-member, last-administrator, racing, and local-owner deactivations change no membership, session, or audit state",
+          "status": "passed",
+          "title": "AUTH-028-F: current-member, last-administrator, racing, and local-owner deactivations change no membership, session, or audit state",
+          "duration": 274.51641700000073,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-026-F ADM-003-F: private-team access requires the provider and an administrator can restore a member's sign-in",
+          "status": "passed",
+          "title": "AUTH-026-F ADM-003-F: private-team access requires the provider and an administrator can restore a member's sign-in",
+          "duration": 289.4096669999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access concurrent private-team startup cannot seed two machine authorities",
+          "status": "passed",
+          "title": "concurrent private-team startup cannot seed two machine authorities",
+          "duration": 154.13516700000037,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-010-B AUTH-010-F AUTH-011-B AUTH-011-F AUTH-012-B AUTH-012-F: browser credentials stay on the application host and mutations require same-origin proof",
+          "status": "passed",
+          "title": "AUTH-010-B AUTH-010-F AUTH-011-B AUTH-011-F AUTH-012-B AUTH-012-F: browser credentials stay on the application host and mutations require same-origin proof",
+          "duration": 85.20420899999954,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-022-B AUTH-022-F: session authentication caching stays a bounded-staleness optimization",
+          "status": "passed",
+          "title": "AUTH-022-B AUTH-022-F: session authentication caching stays a bounded-staleness optimization",
+          "duration": 96.75216700000055,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-001-B AUTH-001-F AUTH-028-B: external login admits only the configured first administrator and consumes state once",
+          "status": "passed",
+          "title": "AUTH-001-B AUTH-001-F AUTH-028-B: external login admits only the configured first administrator and consumes state once",
+          "duration": 215.84500000000025,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access AUTH-029-B AUTH-029-F: domain admission requires administrator bootstrap and explicit email verification",
+          "status": "passed",
+          "title": "AUTH-029-B AUTH-029-F: domain admission requires administrator bootstrap and explicit email verification",
+          "duration": 161.35620800000015,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access external login reports a malformed verified identity as a typed conflict",
+          "status": "passed",
+          "title": "external login reports a malformed verified identity as a typed conflict",
+          "duration": 114.53787499999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access a configured external bearer verifier shares the principal boundary without managed-key parser fallback",
+          "status": "passed",
+          "title": "a configured external bearer verifier shares the principal boundary without managed-key parser fallback",
+          "duration": 131.9414999999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        },
+        {
+          "ancestorTitles": [
+            "installation identity and access"
+          ],
+          "fullName": "installation identity and access API OAuth metadata and challenge name the exact API resource without enabling it by default",
+          "status": "passed",
+          "title": "API OAuth metadata and challenge name the exact API resource without enabling it by default",
+          "duration": 65.1747919999998,
+          "failureMessages": [],
+          "meta": {},
+          "tags": []
+        }
+      ],
+      "startTime": 1797261144593,
+      "endTime": 1797261147135.1748,
+      "status": "passed",
+      "message": "",
+      "name": "/Users/ajmcclary/artifact-server/tests/conformance/installation-identity.test.ts"
+    }
+  ]
+}
