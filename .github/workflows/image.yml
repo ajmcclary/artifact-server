@@ -54,4 +54,6 @@ jobs:
             IMAGE_VERSION=0.1.4
 
       - name: Print digest
-        run: echo "digest=${{ steps.build.outputs.digest }}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "digest=$DIGEST"
