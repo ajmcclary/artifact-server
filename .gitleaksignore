@@ -28,3 +28,25 @@ f68874e3cf0e5becc95734f176f3438b93ed6044:tests/browser/drf-001-draft-durability.
 966a36f370b0f689f663e5f769d218cf3631ef88:tests/conformance/ndg-001-queued-work-nudge.test.ts:generic-api-key:68
 966a36f370b0f689f663e5f769d218cf3631ef88:tests/conformance/ndg-001-queued-work-nudge.test.ts:generic-api-key:148
 966a36f370b0f689f663e5f769d218cf3631ef88:tests/conformance/ndg-002-nudge-isolation.test.ts:generic-api-key:71
+
+# 2026-12-21: reviewed when the scan was turned back on for every push. Test idempotency/operation keys and
+# storage tokens, plan-doc examples, Azurite's public devstoreaccount1 key, and the SHA-256 of the WorkOS
+# key (a hash, not the key) in project/evidence/workos-production-configuration.json.
+07b8dda58c19b77b2e5478064cd5483617ae69ba:project/evidence/workos-production-configuration.json:generic-api-key:18
+2bab5103fa7b3c0e041b4e3fa59223f5950fe41d:tests/conformance/prj-002-project-isolation.test.ts:generic-api-key:470
+38a5b8d8a875c2906ea5b4a44f4e94eecf54fc87:tests/support/candidate-repository-cases.ts:generic-api-key:277
+3c985853fb179a722ad01ff682b145d277eeeaa2:tests/conformance/dsn-009-anchor-preservation.test.ts:generic-api-key:57
+3f5b2b2a20c70bd6111919fd4460f4bd5b346bbb:docs/superpowers/plans/2026-10-01-activity-projects-admin.md:generic-api-key:6185
+4190e114d4d94c9f1384bac77c55f2b7d09edc8d:tests/conformance/publication-preparation.test.ts:generic-api-key:600
+4190e114d4d94c9f1384bac77c55f2b7d09edc8d:tests/conformance/publication-preparation.test.ts:generic-api-key:672
+4190e114d4d94c9f1384bac77c55f2b7d09edc8d:tests/http/resumable-staged-upload.test.ts:generic-api-key:360
+6a3f7ec7b59e53152d0fa86df86fb9db493ef1bd:docs/superpowers/plans/2026-10-06-forms-review-experience.md:generic-api-key:2075
+6a3f7ec7b59e53152d0fa86df86fb9db493ef1bd:docs/superpowers/plans/2026-10-06-forms-review-experience.md:generic-api-key:2616
+806c24d7343dee59269fe12099a2611334884be8:tests/integration/azure-promotion.test.ts:generic-api-key:28
+a106fb0b6750179845e54c9c4bdf57fd62db4dc4:tests/http/staged-upload-transport.test.ts:generic-api-key:321
+d6112329d485a1982b0b0db5784794af55eccbdd:tests/conformance/pub-016-017-batch-staging.test.ts:generic-api-key:119
+d6112329d485a1982b0b0db5784794af55eccbdd:tests/conformance/pub-016-017-batch-staging.test.ts:generic-api-key:301
+ee03a4aeb07acd70497e76ececad03756e2169f3:tests/http/staged-upload-transport.test.ts:generic-api-key:281
+f5b2ad7909de78272460f71095fcb1726e937974:tests/conformance/act-001-activity-log-writes.test.ts:generic-api-key:346
+fe0e814ec452fcdd75fbd5d2dc1c7de883b77257:tests/conformance/cnt-004-version-origin.test.ts:generic-api-key:74
+fe0e814ec452fcdd75fbd5d2dc1c7de883b77257:tests/conformance/cnt-004-version-origin.test.ts:generic-api-key:80

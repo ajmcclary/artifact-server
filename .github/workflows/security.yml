@@ -1,6 +1,12 @@
 name: Security Scanning
 
 on:
+  # The repository is public, so a secret pushed to any branch is published: scan every push, and every
+  # pull request into main. Both jobs run on GitHub-hosted runners with read-only permissions and no
+  # persisted credentials, so pull requests from forks are safe to run.
+  push:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
