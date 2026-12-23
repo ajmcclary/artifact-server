@@ -346,7 +346,7 @@ gate.
   suite (`pnpm qualify:cloudflare-artifacts:product`,
   [test](../../../tests/integration/cloudflare-artifacts-product.live.test.ts))
   passed 9/9 at `2b25347` against `artifact-server-test-qualification` on
-  account `ee625e5e88a18eea4402075704d78f9f`, using compiled
+  account `<redacted>`, using compiled
   external-storage server processes on disposable pinned Postgres and MinIO.
   It proves, against the real provider: estimate without remote effects;
   oldest-first backfill and follow-on mirroring; an exact read-only CLI clone

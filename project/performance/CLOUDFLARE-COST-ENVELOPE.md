@@ -385,7 +385,7 @@ The metered retry still needs its own authorization.
 
 ## Cloudflare Artifacts Node/Postgres qualification, October 6, 2026
 
-Account `ee625e5e88a18eea4402075704d78f9f`, namespace
+Account `<redacted>`, namespace
 `artifact-server-test-qualification`. Before the run, the qualification token
 (Artifacts Read/Write only) verified `active` with expiry 2026-10-12T23:59:59Z
 and the namespace listed zero repositories. Published pricing on that date: Artifacts

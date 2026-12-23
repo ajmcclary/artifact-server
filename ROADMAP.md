@@ -146,7 +146,7 @@ namespace empty ([report](project/evidence/cloudflare-artifacts-node-postgres-qu
 | 5. Exact-version handoff | Mirror bounded history plus a new publication, then clone with a short-lived read token. Verify tag, parent order, manifest identity, bytes and pointers. Verify writes are refused and that publication survives a mirror failure. | Version ↔ commit/tag mapping, read-only clone results, pause procedure. |
 
 - **Production configuration:** provider `cloudflare-artifacts`, account
-  `ee625e5e88a18eea4402075704d78f9f`, namespace `artifact-server-production`,
+  `<redacted>`, namespace `artifact-server-production`,
   and `ARTIFACT_SERVER_CLOUDFLARE_ARTIFACTS_API_TOKEN_FILE` pointing to a
   mounted secret. Keep the 10 MiB/file and 50 MiB/version bounds unless they
   are reviewed. Never create mirror repositories by hand.

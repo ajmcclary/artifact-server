@@ -141,7 +141,7 @@ The following is retained setup evidence, not a refreshed assertion of current a
 
 The setup used the existing checkout at `~/artifact-server`; there is no separate `~/artifacts-server` checkout. The background implementation initially used `delivery-compression`, then moved the checkout to `main` before the setup-status commit. At that checkpoint the document and verified namespace status were committed on main and unrelated implementation changes were preserved.
 
-Account ID: `ee625e5e88a18eea4402075704d78f9f`.
+Account ID: `<redacted>`.
 
 | Resource | Intended use | Status |
 |---|---|---|
