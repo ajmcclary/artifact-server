@@ -3676,10 +3676,15 @@ requirements:
       behavior: {id: MCP-027-B, description: "Declare the maximum 10,000 files in one artifact_create_upload call through the real MCP HTTP boundary and receive an upload plan."}
       failure: {id: MCP-027-F, description: "Send a tool input under one megabyte with 200,000 array elements; it returns one short tool error that names the limit instead of one validation issue per element, and the next call succeeds."}
     deployments: *all
-    status: implementing
-    proof_gap: MCP-027-B/F pass in a targeted local run (tests/conformance/mcp-modern-http.test.ts) over the real local MCP HTTP boundary. No evidence row is attached yet, and no external-storage or deployed run has exercised it.
+    status: behavior_verified
+    proof_gap: Local conformance tests prove both halves over the real MCP HTTP boundary. No external-storage or deployed run has exercised the limit.
     depends_on: [MCP-001, PUB-013]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [MCP-027-B, MCP-027-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-24T18:44:05.340Z"
 
   - id: SKL-001
     kind: behavior
@@ -4220,10 +4225,15 @@ requirements:
       behavior: {id: CMT-024-B, description: "Open a multi-file artifact whose entry page embeds its own pages with eager, lazy, and script-created iframes, and observe each page, its relative image, and its own nested page render in Interactive preview and in Annotate without a Content Security Policy refusal."}
       failure: {id: CMT-024-F, description: "In Annotate an embedded page keeps an opaque origin with no cookie, storage, parent, top-navigation, or application API access, and frames that name the application origin or another origin are refused."}
     deployments: *all
-    status: implementing
-    proof_gap: Local Chromium browser tests prove rendering and isolation. Durable evidence, Firefox, WebKit, and team-deployment runs remain unrecorded.
+    status: behavior_verified
+    proof_gap: Local Chromium browser tests prove rendering and isolation. Firefox, WebKit, and team-deployment runs of these two tests remain unrecorded.
     depends_on: [CMT-014]
-    evidence: []
+    evidence:
+      - deployment: local
+        tests: [CMT-024-B, CMT-024-F]
+        result: pass
+        run: project/evidence/browser.json
+        recorded_at: "2026-12-24T18:15:02.642Z"
 
   - id: ADM-001
     kind: behavior
