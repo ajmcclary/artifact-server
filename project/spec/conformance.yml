@@ -3667,6 +3667,25 @@ requirements:
     depends_on: [PUB-019, MCP-009]
     evidence: []
 
+  - id: MCP-027
+    kind: security
+    behavior: One MCP tool call may carry no more array elements and object members, combined, than a full upload plan needs; a larger input is refused before it is validated, so a small request cannot exhaust server memory.
+    owner: mcp
+    source: {file: artifact-server-mcp-baseline.md, anchor: mcp}
+    acceptance:
+      behavior: {id: MCP-027-B, description: "Declare the maximum 10,000 files in one artifact_create_upload call through the real MCP HTTP boundary and receive an upload plan."}
+      failure: {id: MCP-027-F, description: "Send a tool input under one megabyte with 200,000 array elements; it returns one short tool error that names the limit instead of one validation issue per element, and the next call succeeds."}
+    deployments: *all
+    status: behavior_verified
+    proof_gap: Local conformance tests prove both halves over the real MCP HTTP boundary. No external-storage or deployed run has exercised the limit.
+    depends_on: [MCP-001, PUB-013]
+    evidence:
+      - deployment: local
+        tests: [MCP-027-B, MCP-027-F]
+        result: pass
+        run: project/evidence/local-foundation.json
+        recorded_at: "2026-12-24T18:44:05.340Z"
+
   - id: SKL-001
     kind: behavior
     behavior: Artifact Server ships one portable artifact-server skill that routes routine artifact work and explicit server-operation work to separate internal references.

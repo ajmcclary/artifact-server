@@ -1,16 +1,16 @@
 {
   "arch": "arm64",
   "availableParallelism": 10,
-  "capturedAt": "2026-12-13T18:11:36.784Z",
-  "commit": "c4925bdd0df0879549547e3b5e909156ad9e1f92",
+  "capturedAt": "2026-12-24T18:53:38.663Z",
+  "commit": "d6769e641c8b5bcffb1ff502cd32879f16502b9f",
   "cpu": "Apple M1 Max",
   "details": {
     "probe": "storage-shutdown",
     "scope": "local-sqlite-runtime"
   },
-  "lockfileDigest": "ba40bb046fd5d0b4cd11010a5053118e891ff66b3b57107033380702b00058e0",
+  "lockfileDigest": "2ae6f252b798bcc18452fc267d839cb3f942c5f0f9d1ecaf1c3cf1c3b05d4d18",
   "node": "v24.15.0",
-  "operatingSystem": "darwin 27.3.0",
+  "operatingSystem": "darwin 27.4.0",
   "platform": "darwin",
   "temporaryFilesystem": "apfs",
   "workingTreeDirty": true,

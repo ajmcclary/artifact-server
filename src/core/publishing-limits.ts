@@ -1,6 +1,15 @@
 /** Maximum number of files declared by one staged publication. */
 export const maximumDeclaredFiles = 10_000;
 
+/**
+ * Maximum array elements and object members, combined, in one MCP tool call.
+ * A full upload plan is the largest input any tool accepts: each declared file
+ * counts once as an element and once for each of its four fields. The rest is
+ * room for the plan's own fields. Checked before the input is validated, so a
+ * small request cannot expand into an unbounded validation.
+ */
+export const maximumMcpToolInputElements = maximumDeclaredFiles * 5 + 1_000;
+
 /** Maximum JSON bytes accepted for a file-upload plan or MCP request. */
 export const maximumUploadPlanRequestBytes = 16 * 1_024 * 1_024;
 
