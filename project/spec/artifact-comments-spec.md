@@ -402,6 +402,10 @@ Published HTML relies on external scripts, runtime code generation, browser stor
 
 Interactive preview navigates a sandboxed iframe to the exact entry on the isolated content origin. Its sandbox permits scripts and that content origin's storage, but not top navigation, popups, or access to the application origin. The application CSP permits framing only its own origin and configured content hosts. Public current versions use their stable version origin; private and historical versions use a read-only exact-version preview lease. The lease expires, so Review warns that work in a temporary preview may be lost and directs the reviewer to Open raw artifact for work they intend to keep. Comments and annotation writes remain in the signed-in application document; page-anchored commenting is available in Annotate mode.
 
+### HTML embedded pages
+
+An HTML artifact can embed its own pages with `<iframe>`. Review loads them from the content host in both modes, including lazy, script-created, and deeper nested frames. In Annotate the frame Content Security Policy permits only content hosts as frame sources, the same hosts it already permits for scripts, styles, and requests. Every page embedded there inherits the opaque-origin sandbox. Pages from the application origin or any other origin stay blocked. Comments cannot be anchored inside an embedded page until the reader selects that file.
+
 ## 10. What is out, and how it is sliced
 
 Not in this spec at all: reactions, edit history, `@mentions`, notifications, email, Slack, live push or WebSockets, nested threads, per-artifact permissions, agent auto-replies, activation of threads for agents.
