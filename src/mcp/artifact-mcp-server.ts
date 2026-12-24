@@ -86,6 +86,7 @@ import {
   maximumDispatchBundleSize,
   maximumDispatchFailureReasonCharacters,
   maximumDispatchNoteCharacters,
+  maximumMcpToolInputElements,
   maximumUploadPlanRequestBytes,
 } from "../core/publishing-limits.js";
 import {
@@ -481,6 +482,7 @@ export function createArtifactMcpServer(
         "tools/list": {cacheScope: "private", ttlMs: 60_000},
       },
       instructions: agentInstructions(dependencies.mode),
+      maxToolInputElements: maximumMcpToolInputElements,
     },
   );
 

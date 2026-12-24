@@ -21,6 +21,10 @@ import {
   AuthenticationRequired,
   IdentityRepositoryFailure,
 } from "../../src/core/errors.js";
+import {
+  maximumDeclaredFiles,
+  maximumMcpToolInputElements,
+} from "../../src/core/publishing-limits.js";
 
 import {
   createTestInstallation,
@@ -333,6 +337,25 @@ describe("modern MCP HTTP", () => {
     });
     expect(oversized.status).toBe(413);
 
+    // The MCP SDK reads request bodies with its own limit since 2.1.0. A
+    // request just under the advertised upload-plan limit must still be read.
+    const nearLimit = await mcpRequest(
+      server,
+      installation.apiToken,
+      "tools/call",
+      {
+        arguments: {
+          padding: "x".repeat(
+            capabilities.publishing.maximumUploadPlanRequestBytes - 4_096,
+          ),
+        },
+        name: "artifact_capabilities",
+      },
+      {"Mcp-Name": "artifact_capabilities"},
+    );
+    expect(nearLimit.status).toBe(200);
+    expect(await nearLimit.json()).toMatchObject({jsonrpc: "2.0"});
+
     const officialClient = new Client(
       {name: "artifact-server-official-client-test", version: "1"},
       {versionNegotiation: {mode: {pin: protocolVersion}}},
@@ -434,6 +457,52 @@ describe("modern MCP HTTP", () => {
       jsonrpc: z.literal("2.0"),
     }).parse(await listen.json());
     expect(listenBody.error.message).toContain("Subscription limit");
+  });
+
+  test("MCP-027-B MCP-027-F: a full upload plan is accepted while an input with too many elements is refused before validation", async () => {
+    server = await startTestServer(installation);
+    const fullPlan = {
+      entryPath: "page-0.html",
+      files: Array.from({length: maximumDeclaredFiles}, (_, index) => ({
+        mediaType: "text/html",
+        path: `page-${index}.html`,
+        sha256: index.toString(16).padStart(64, "0"),
+        size: 1,
+      })),
+      idempotencyKey: "mcp-element-limit",
+      projectId: "prj_default",
+      routingMode: "static",
+    };
+    const accepted = await callTool(server, installation.apiToken, {
+      arguments: fullPlan,
+      name: "artifact_create_upload",
+    });
+    expect(accepted.isError).not.toBe(true);
+    expect(accepted.structuredContent).toMatchObject({kind: "upload"});
+
+    // Under a megabyte on the wire, but far more elements than any tool takes.
+    // The declared-file schema would report every one of them if it ran.
+    const refused = await mcpRequest(
+      server,
+      installation.apiToken,
+      "tools/call",
+      {
+        arguments: {...fullPlan, files: Array.from({length: 200_000}, () => 0)},
+        name: "artifact_create_upload",
+      },
+      {"Mcp-Name": "artifact_create_upload"},
+    );
+    expect(refused.status).toBe(200);
+    const refusal = await refused.text();
+    expect(JSON.parse(refusal)).toMatchObject({result: {isError: true}});
+    expect(refusal).toContain(String(maximumMcpToolInputElements));
+    expect(refusal.length).toBeLessThan(1_000);
+
+    const afterwards = await callTool(server, installation.apiToken, {
+      arguments: {},
+      name: "artifact_capabilities",
+    });
+    expect(afterwards.isError).not.toBe(true);
   });
 
   test("PUB-014-B PUB-014-F: upload URL writes declared bytes without a bearer and keeps commit private", async () => {
@@ -1228,16 +1297,10 @@ describe("modern MCP HTTP", () => {
       },
       method: "POST",
     });
-    expect(noHeaderResponse.status).toBe(200);
-    const noHeaderBody = toolCallResultSchema.parse(await noHeaderResponse.json()).result;
-    expect(noHeaderBody.isError).not.toBe(true);
-    const noHeaderResult = z.object({
-      protocol: z.object({
-        era: z.literal("modern"),
-        version: z.literal(protocolVersion),
-      }),
-    }).parse(noHeaderBody.structuredContent);
-    expect(noHeaderResult.protocol.era).toBe("modern");
+    // The baseline requires the header on modern requests: the body alone must
+    // not be enough to have a request served as the modern revision.
+    expect(noHeaderResponse.status).toBe(400);
+    expect(await noHeaderResponse.text()).toContain("MCP-Protocol-Version");
   });
 
   test("MCP-022-B MCP-022-F: artifact_get supports a compact projection that omits manifest entries", async () => {
