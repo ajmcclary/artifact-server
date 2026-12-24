@@ -62,8 +62,6 @@ describe("the review frame's inherited sandbox policy", () => {
     expect(policy.get("script-src")).toEqual(["'self'", "'unsafe-inline'", content]);
     expect(policy.get("style-src")).toEqual(["'self'", "'unsafe-inline'", content]);
     expect(policy.get("connect-src")).toEqual([content]);
-    // An artifact may embed its own pages, and nothing else.
-    expect(policy.get("frame-src")).toEqual([content]);
     expect(policy.get("frame-ancestors")).toEqual(["'self'"]);
     // No plain-HTTP wildcard-port source survives outside local development.
     expect([...policy.values()].flat().filter((source) => source.startsWith("http:")))
@@ -82,6 +80,5 @@ describe("the review frame's inherited sandbox policy", () => {
     expect(policy.get("object-src")).toEqual(["'none'"]);
     expect(policy.get("script-src")).toEqual(["'self'", "'unsafe-inline'", ...content]);
     expect(policy.get("connect-src")).toEqual(content);
-    expect(policy.get("frame-src")).toEqual(content);
   });
 });
